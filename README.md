@@ -22,4 +22,4 @@ The host explicitly grants capabilities. Never expose arbitrary shell execution,
 
 ## Status
 
-Initial repository foundation. See [scope and roadmap](docs/ROADMAP.md) and [historical architecture](docs/archive/SLF_Architecture_and_Entity_Compositor.md) as they are added. The earlier document is retained for its technical requirements; its entity-first project-level priority is superseded by this README.
+M0 prototype: a local capability broker and in-game workbench. See [quickstart](docs/QUICKSTART.md), [bridge protocol](docs/BRIDGE_V1.md), [scope and roadmap](docs/ROADMAP.md) and [historical architecture](docs/archive/SLF_Architecture_and_Entity_Compositor.md). The earlier document is retained for its technical requirements; its entity-first project-level priority is superseded by this README.

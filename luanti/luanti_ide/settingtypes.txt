@@ -1,0 +1,2 @@
+luanti_ide.port (Loopback host port) int 8765 1 65535
+luanti_ide.token (Host bearer token; server-side only) string
