@@ -1,0 +1,11 @@
+-- Run from repository root: lua tests/test_local_registry.lua
+local api = dofile("luanti/luanti_ide/local_registry.lua")
+assert(#api.catalog() == 2)
+assert(api.invoke("math.add", {a=2,b=3}).result == 5)
+assert(api.invoke("math.add", {a=true,b=3}).ok == false)
+assert(api.invoke("missing", {}).ok == false)
+api.register("example.context", {description="Example"}, function(_, ctx) return ctx.player end)
+assert(api.invoke("example.context", {}, {player="tester"}).result == "tester")
+assert(#api.catalog() == 3)
+assert(not pcall(api.register, "math.add", {description="Duplicate"}, function() end))
+print("Local registry checks passed")

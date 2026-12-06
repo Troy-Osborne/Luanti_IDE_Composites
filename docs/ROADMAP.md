@@ -1,10 +1,11 @@
 # Development direction (authoritative)
-The repository name is historical. The primary purpose is to use Luanti games as an IDE for the outside system. No subsystem is required to construct a physical composite before interacting with the host.
+The repository name is historical. The goal is a rich extensible game/work environment built in Luanti. Local functionality is primary; external programs participate optionally. [Environment-first architecture](ENVIRONMENT.md) is authoritative. Neither external computation nor entity construction is required for an ordinary interaction.
 The complete earlier design is preserved in [the archive](archive/SLF_Architecture_and_Entity_Compositor.md). Its technical requirements remain research goals; its entity-first project-wide priority is superseded.
 
 ## Parallel tracks
 | Track | First useful milestone | Later capabilities |
 |---|---|---|
+| Local game and interaction fabric | Object interaction hooks, local capabilities, contextual forms | Dynamic formspecs, reusable widgets, local scheduling, typed events, custom game/toolbox |
 | Host bridge | Authenticated typed calls and discovery | Durable jobs, cancellation, events, subscriptions, permissions per capability |
 | IDE workbench | In-game capability browser and invocation | Project trees, editors, code books, run/test/debug controls, structured logs and dashboards |
 | External adapters | Read-only selected workspace and example math | Explicitly configured script runners, Prolog worker, NSR/SNN, audio, local APIs and instruments |
@@ -14,15 +15,16 @@ The complete earlier design is preserved in [the archive](archive/SLF_Architectu
 | Game integration | Standalone mod usable in existing games | Shared capability API, game-specific skins and tools, multiple workspaces |
 
 ## Milestones
-1. M0: a local player can discover and invoke host capabilities from a form; failures are displayed. No unrestricted shell or arbitrary evaluation.
-2. M1: real project browsing, text editing via revision-checked writes (opt-in), run configured tasks, stream output, cancel jobs, and reconnect without duplicate effects.
+1. M0: a local player can discover and invoke game-local capabilities without a host; optionally discover and invoke host capabilities through the same workbench. Right-click a workbench node or use a command. No unrestricted shell or arbitrary evaluation.
+2. M1: contextual interaction providers, a descriptor-driven formspec renderer, game-local state and event scheduling, bidirectional adapter events, and one local/external interchangeable feedback loop. In parallel, project browsing, revision-checked text editing (opt-in), configured tasks, output and cancellation.
 3. M2: persistent SWI-Prolog worker, reviewed code books, external event ingress, typed data routing, reusable interface widgets.
 4. M3: entity blueprint editor and graph validation, rigid cluster compilation, mechanical adapter and actuator/sensor contract; development can begin in parallel with M1/M2.
 5. M4: compositional spatial programs, nested entities, docking, external neural control, experiment replay and hypothetical world overlays.
 
 ## Invariants
 - Game security stays enabled; host runs on loopback by default. Multiplayer and remote access require a separate threat model and authorization design.
-- The host is authoritative for external operations, the game for terrain and ordinary inventory; a future physics backend owns simulated poses.
+- Authority is defined per resource. The game owns game-world changes; external programs own designated external state. A future physics backend may own designated simulated poses.
+- Examples are not fixed boundaries; plugins can introduce new interaction, data and execution conventions. Game-local execution must not depend on host availability.
 - Keep a stable capability contract separate from the game UI, packet transport and physics.
 - Code books are data until validated and explicitly authorized; Prolog modules alone are not a sandbox.
 - Do not claim physical fidelity, persistence or exactly-once semantics until tested.

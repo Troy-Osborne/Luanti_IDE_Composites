@@ -1,25 +1,22 @@
 # Luanti IDE
 
-A game-based, spatial integrated development environment for interacting with software, data, simulations, instruments and computational systems outside Luanti.
+An extensible game and spatial development environment built in Luanti.
 
-**Mission:** Make Luanti games a programmable, tangible interface to the outside system. The entity constructor/compositor is a flagship long-term capability, not the definition or limit of this project.
+**Mission:** Build a rich interactive 3D environment in which people create, inspect, program, operate and connect systems. Most ordinary interaction, game logic, world state and feedback should live in the game itself. External programs are optional participants, not a mandatory backend.
 
-## What belongs here
+The repository name is historical. Terminals, code books, entities, mechanical construction, data routing, Prolog, NSR, instruments and external applications are examples of what the environment can support, not a closed feature taxonomy. The entity constructor/compositor remains a flagship eventual capability.
 
-- In-world terminals, code books, project browsers, run/debug/test controls, log displays, event monitors and interactive forms.
-- External capability adapters for local applications, files, scripts, Python, SWI-Prolog, neural networks, NSR, audio, simulations and scientific instruments.
-- Physical data carriers, queues, routers, registers, programmable machines and typed computational graphs.
-- Entity constructor/compositor: central blocks, arbitrary attachment frames, fasteners, motors, hydraulics, articulated bodies, reusable blueprints and dynamic docking.
-- Bidirectional state synchronization, authorization, inspectable provenance, experiment replay and external control.
+## Design principles
 
-Luanti is a frontend, not a requirement for backend computation. Ordinary non-spatial workflows must work without constructing an entity. Multiple Luanti games should be able to use the same bridge.
+- Local-first: a game with no Python process must still have useful functionality.
+- Feedback-loop semantics: a component's observable inputs, outputs, events, state and timing matter more than its execution location.
+- Extensible interaction: right-click, direct manipulation, contextual formspecs, generated controls and alternative interaction modes are supported through reusable interfaces.
+- Both directions: outside systems can observe or send information into the game, and in-game systems can observe or act on outside systems, subject to explicit permissions.
+- Open-ended: support diverse data and project types, without requiring them to be machines, packets, entities or any single metaphor.
+- Keep game security enabled; external execution and access are explicitly granted by the host.
 
-## Architecture
-
-Luanti game/mod -> asynchronous authenticated loopback HTTP -> Python capability broker -> registered external adapters. Results return to the originating interface. Future external event subscriptions, Prolog reasoning and physics backends are independent extensions.
-
-The host explicitly grants capabilities. Never expose arbitrary shell execution, arbitrary file paths or unrestricted code evaluation merely because a book or game object requests them. Keep Luanti security enabled.
+See [design direction](docs/ENVIRONMENT.md), [roadmap](docs/ROADMAP.md), [bridge protocol](docs/BRIDGE_V1.md), [quickstart](docs/QUICKSTART.md) and [original architecture](docs/archive/SLF_Architecture_and_Entity_Compositor.md). Historical specifications are retained, but their project-wide priority and mandatory external-runtime assumptions are superseded.
 
 ## Status
 
-M0 prototype: a local capability broker and in-game workbench. See [quickstart](docs/QUICKSTART.md), [bridge protocol](docs/BRIDGE_V1.md), [scope and roadmap](docs/ROADMAP.md) and [historical architecture](docs/archive/SLF_Architecture_and_Entity_Compositor.md). The earlier document is retained for its technical requirements; its entity-first project-level priority is superseded by this README.
+Early prototype mod, with an in-game workbench, local capability registration and optional authenticated host bridge. The custom game, general event fabric, descriptor-driven dynamic forms, external event ingress and compositor are future development; this is not yet a finished game.

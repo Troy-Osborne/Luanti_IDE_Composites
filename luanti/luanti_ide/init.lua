@@ -4,9 +4,11 @@ local port = tonumber(minetest.settings:get("luanti_ide.port")) or 8765
 local form = "luanti_ide:workbench"
 local state = {}
 local escape = minetest.formspec_escape
+local local_registry = dofile(minetest.get_modpath(minetest.get_current_modname()) .. '/local_registry.lua')
+luanti_ide = {register_capability = local_registry.register}
 
 minetest.register_privilege("luanti_ide_access", {
-    description = "Access configured local IDE host capabilities",
+    description = "Access game IDE and any configured host capabilities",
     give_to_singleplayer = true,
     give_to_admin = false,
 })
@@ -19,12 +21,14 @@ local function show(name, s)
     if state[name] ~= s or not minetest.get_player_by_name(name) or not allowed(name) then return end
     minetest.show_formspec(name, form,
         "formspec_version[4]size[13,10]" ..
-        "label[0.5,0.4;Luanti IDE | Local host workbench]" ..
+        "label[0.5,0.4;Luanti IDE | Workbench]" ..
         "field[0.5,1;12,0.8;capability;Capability;" .. escape(s.capability) .. "]" ..
         "textarea[0.5,2;12,2.1;args;JSON arguments;" .. escape(s.args) .. "]" ..
-        "button[0.5,4.2;3,0.8;discover;Discover]" ..
-        "button[3.7,4.2;3,0.8;invoke;Invoke]" ..
-        "textarea[0.5,5.2;12,4.3;result;Host response;" .. escape(s.result) .. "]")
+        "button[0.5,4.2;3,0.8;local_discover;Game catalog]" ..
+        "button[3.6,4.2;3,0.8;local_invoke;Run in game]" ..
+        "button[6.7,4.2;2.8,0.8;discover;Host catalog]" ..
+        "button[9.6,4.2;2.8,0.8;invoke;Run on host]" ..
+        "textarea[0.5,5.2;12,4.3;result;Result;" .. escape(s.result) .. "]")
 end
 
 local function request(name, s, endpoint, data)
@@ -55,13 +59,35 @@ local function request(name, s, endpoint, data)
     end)
 end
 
+-- Reusable trusted interaction entry point; a game can call this from its own objects.
+local function open_workbench(name, context)
+    if not allowed(name) then return false end
+    local s = {capability = "math.add", args = '{"a":2,"b":3}',
+        result = "Run in game without a host, or use the optional host bridge.",
+        context = context or {}}
+    state[name] = s
+    show(name, s)
+    return true
+end
+luanti_ide.open_workbench = open_workbench
+
+minetest.register_node("luanti_ide:workbench", {
+    description = "IDE Workbench (prototype)",
+    tiles = {"unknown_node.png^[colorize:#3979C5:120"},
+    groups = {cracky = 2, oddly_breakable_by_hand = 2},
+    on_rightclick = function(pos, node, player, itemstack)
+        if player and player:is_player() then
+            open_workbench(player:get_player_name(), {position = vector.new(pos), node = node.name})
+        end
+        return itemstack
+    end,
+})
+
 minetest.register_chatcommand("ide", {
-    description = "Open the local host IDE workbench",
+    description = "Open the game IDE workbench",
     privs = {luanti_ide_access = true},
     func = function(name)
-        local s = {capability = "math.add", args = '{"a":2,"b":3}', result = "Discover capabilities or invoke the example."}
-        state[name] = s
-        show(name, s)
+        open_workbench(name)
     end,
 })
 
@@ -74,7 +100,20 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
     if s.pending then return true end
     s.capability = (fields.capability or s.capability):sub(1, 128)
     s.args = (fields.args or s.args):sub(1, 32768)
-    if fields.discover then
+    if fields.local_discover then
+        s.result = (minetest.write_json({ok = true, result = local_registry.catalog()}, true) or "Invalid result"):sub(1, 32768)
+        show(name, s)
+    elseif fields.local_invoke then
+        local args = minetest.parse_json(s.args)
+        if type(args) ~= "table" or not s.args:match("^%s*{") then
+            s.result = "Arguments must be a JSON object."
+        else
+            local result = local_registry.invoke(s.capability, args, {player = name, object = s.context})
+            local ok, encoded = pcall(minetest.write_json, result, true)
+            s.result = (ok and encoded or "Result is not JSON serializable"):sub(1, 32768)
+        end
+        show(name, s)
+    elseif fields.discover then
         request(name, s, "/v1/capabilities", "{}")
     elseif fields.invoke then
         -- Parse syntax locally; the host validates the object and capability.

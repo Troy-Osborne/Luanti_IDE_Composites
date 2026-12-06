@@ -10,3 +10,5 @@ Transport: HTTP POST JSON to 127.0.0.1:8765 by default, with Authorization: Bear
 - No persistent event subscriptions, cancellation, arbitrary code execution, physics, or write capabilities yet.
 
 Future protocol: request IDs, typed inputs/outputs, durable job states, cursor-based event polling, per-capability grants, revision checks, cancellation and structured error codes. Lua uses asynchronous HTTP even though the initial host handles one request at a time.
+
+The bridge is optional: local capabilities are registered and executed within Luanti. This document describes the HTTP adapter, not a mandatory runtime or the future universal feedback-loop protocol. See [environment architecture](ENVIRONMENT.md).
