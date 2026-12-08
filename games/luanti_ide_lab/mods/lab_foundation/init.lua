@@ -1,6 +1,6 @@
 -- Stage 00 regression harness retained in S01. No external services, no HTTP, no world-mod dependencies.
 local mt = minetest
-local BUILD = "S02-001"
+local BUILD = "LAB-003"
 local storage = mt.get_mod_storage()
 local boot = storage:get_int("boot_count") + 1
 local previous_clicks = storage:get_int("click_count")

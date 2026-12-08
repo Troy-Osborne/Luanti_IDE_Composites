@@ -38,3 +38,6 @@ See [preflight](docs/PREFLIGHT.md) for the developer-side log analyser and isola
 
 ## S02 candidate branch only
 See [S02 test plan](docs/TEST_S02.md). This branch adds a local provider registry and generated formspecs. Main remains the S01-002 playtest; do not treat candidate runtime results as established.
+
+## LAB-003 — integrated candidate
+[S01 runtime evidence](docs/evidence/S01-002.md) confirms foundation and persistence. [Integrated playtest](docs/TEST_LAB_003.md) combines generated interfaces, a persistent typed spatial dataflow workspace, optional local/host capability workbench and assembly topology prototype. No real articulated physics or external graph provider yet. Earlier build remains pinned; candidate runtime validation pending.

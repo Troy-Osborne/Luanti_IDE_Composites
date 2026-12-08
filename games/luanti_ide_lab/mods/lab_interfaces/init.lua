@@ -17,7 +17,7 @@ local kinds={"memory","counter"}
 local function log(event,data)
     seq=seq+1
     data=data or {}
-    data.build,data.stage,data.session,data.seq,data.event="S02-001","S02",session,seq,event
+    data.build,data.stage,data.session,data.seq,data.event="LAB-003","S02",session,seq,event
     mt.log("action","[IDE-LAB] "..mt.write_json(data))
 end
 local function locate(id,actor,kind)

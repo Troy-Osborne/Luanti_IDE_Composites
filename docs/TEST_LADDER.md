@@ -32,3 +32,6 @@ Every stage after S00 must satisfy the [user experience contract](UX_CONTRACT.md
 
 ## Automatic-first gate
 [Automatic test policy](AUTOMATIC_TESTING.md) supersedes manual sequences wherever a check is machine-verifiable. Every build runs available prior-stage regressions automatically. Human confirmation is restricted to actual reachability, usability and observations not derivable from logs. S01-001 partial evidence is recorded; S01-002 awaits runtime validation.
+
+## Integrated release policy
+S01-002 validated; see evidence/S01-002.md. Subsequent development may combine multiple dependency layers in a single candidate, with independent machine-verifiable suites and separate human reachability confirmations. Never infer a dependent gate from a failed or pending prerequisite. Freeze a known test commit rather than forcing a download for every minor change. See TEST_LAB_003.md.

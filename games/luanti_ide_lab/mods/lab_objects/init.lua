@@ -2,7 +2,7 @@
 -- No network, no external dependencies. The test harness is deliberately local-only.
 local mt = minetest
 local storage = mt.get_mod_storage()
-local BUILD = "S02-001"
+local BUILD = "LAB-003"
 local NODE = "lab_objects:memory"
 local FORM = "lab_objects:inspect:"
 local session = tostring(os.time()) .. "-" .. tostring(mt.get_us_time())
@@ -35,7 +35,7 @@ local function summarize(required)
         status=#failed>0 and "FAIL" or (passed==#required and "PASS" or "INCOMPLETE")}
 end
 local function load_checkpoint()
-    local raw = storage:get_string("checkpoint")
+    local raw = storage:get_string("auto_checkpoint")
     if raw == "" then return nil end
     local data = mt.parse_json(raw)
     if type(data) ~= "table" or type(data.pos) ~= "table" or type(data.id) ~= "string"
@@ -118,7 +118,7 @@ local function show(player,pos,message)
     if is_primary(obj) then
         check("object_opened",true)
         local cp=load_checkpoint()
-        if cp and cp.session==session then check("reopen_same",matches(obj,cp)==true) end
+        -- User objects are independent of the automatic persistence checkpoint.
     end
     local esc=mt.formspec_escape
     mt.show_formspec(name,id,
@@ -143,6 +143,10 @@ mt.register_node(NODE,{
     on_rightclick=function(pos,node,player,itemstack)
         if mt.is_singleplayer() and player and player:is_player() then
             local obj=get(pos)
+            if mt.get_meta(pos):get_string("test_fixture")=="yes" then
+                mt.chat_send_player(player:get_player_name(),"Reserved automatic persistence fixture. Use the ordinary memory blocks to experiment.")
+                return itemstack
+            end
             local inspector=obj and inspectors[obj.kind]
             if inspector then inspector(player,pos,obj) else show(player,pos) end
         end
@@ -191,14 +195,6 @@ mt.register_on_player_receive_fields(function(player,form,fields)
         local value=saved.value
         local ok=true
         log("object_save",{id=obj.id,revision=saved.rev,value=value,ok=true})
-        if is_primary(obj) and value==42 and not load_checkpoint() then
-            check("revision_saved",ok==true and saved.rev>0)
-            if ok and saved.rev>0 then
-                saved.session=session
-                storage:set_string("checkpoint",mt.write_json(saved))
-                log("checkpoint_written",{id=saved.id,revision=saved.rev,value=saved.value})
-            end
-        end
         mt.close_formspec(name,form)
         mt.chat_send_player(name,"Value saved. Right-click again to inspect; /labobject report shows evidence.")
     end
@@ -224,7 +220,6 @@ local function create(player,primary)
         local cp=load_checkpoint()
         if cp and cp.session~=session then
             check("distinct_identity",obj.id~=cp.id)
-            check("primary_unchanged",matches(get(cp.pos),cp)==true)
         end
     end
     return true,"Gold memory block created at "..mt.pos_to_string(pos)..". Right-click it."
@@ -240,7 +235,7 @@ mt.register_chatcommand("labobject",{
         if not player then return false,"Player unavailable" end
         if param=="verify" then
             local cp,err=load_checkpoint()
-            if not cp then return false,err or "No checkpoint. Save 42 on primary block first." end
+            if not cp then return false,err or "No dedicated test checkpoint yet. Let automatic tests run, then restart." end
             if cp.session==session then return false,"Exit and reopen the same world before verification." end
             local node=mt.get_node_or_nil(cp.pos)
             if not node or node.name=="ignore" then
@@ -352,6 +347,9 @@ local function run_auto(name,attempt)
     end
     if cp and cp.session~=session then
         local actual=get(cp.pos)
+        if actual and actual.id==cp.id and not is_primary(actual) then
+            mt.get_meta(cp.pos):set_string("test_fixture","yes")
+        end
         auto_check("checkpoint_restored",matches(actual,cp)==true and "PASS" or "FAIL")
         log("auto_checkpoint_compare",{expected_id=cp.id,expected_revision=cp.rev,expected_value=cp.value,
             actual_id=actual and actual.id,actual_revision=actual and actual.rev,
@@ -394,6 +392,7 @@ local function run_auto(name,attempt)
             saved.session=session
             storage:set_string("auto_checkpoint",mt.write_json(saved))
             retained=a.id
+            mt.get_meta(a.pos):set_string("test_fixture","yes")
             log("auto_checkpoint_written",{id=a.id,revision=saved.rev,value=saved.value})
         end
     end)
