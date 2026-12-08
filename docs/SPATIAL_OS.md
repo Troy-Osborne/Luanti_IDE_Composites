@@ -25,3 +25,6 @@ Optional prism.hello, prism.telemetry and explicitly allowlisted prism.publish c
 5. Native/external process lifecycle, project file and job controls, reusable workspaces, higher-order composites, symbolic/NSR and embodied experiments.
 
 These are large integrated release goals, not claims of implementation. LAB-003 remains pinned for runtime tests; keep its game files unchanged while preparing the next release.
+
+## LAB-004 through LAB-006 candidate
+Persistent project desktop, placeable app stations, native resource books, generic native/host bindings with explicit read-only polling, and a per-project/station assembly draft editor are now implemented as cumulative candidate modules. Keep all earlier goals: general app manifests/typed controls, resource bindings, durable jobs, packet provenance, compositional machines, real mechanics and symbolic/embodied research. See TEST_LAB_006.md for limitations and consolidated validation.

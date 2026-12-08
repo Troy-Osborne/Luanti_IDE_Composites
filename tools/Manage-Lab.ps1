@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $source = Join-Path $repo 'games\luanti_ide_lab'
 $gameId = 'luanti_ide_lab'
-$build = 'LAB-003'
+$build = 'LAB-006'
 $logDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'LuantiIDE\setup-logs'
 [void][IO.Directory]::CreateDirectory($logDir)
 $prior = Get-ChildItem -LiteralPath $logDir -Filter '*.jsonl' -File |
@@ -128,7 +128,7 @@ try {
     if ($Mode -in @('Repair','Diagnose')) { Explain-Prior }
 
     Set-Phase 'SOURCE'
-    foreach ($required in @('game.conf','minetest.conf','mods\lab_foundation\mod.conf','mods\lab_foundation\init.lua','mods\lab_objects\mod.conf','mods\lab_objects\init.lua','mods\lab_interfaces\mod.conf','mods\lab_interfaces\init.lua','mods\lab_interfaces\descriptor.lua','mods\lab_interfaces\interface.lua','mods\lab_fabric\mod.conf','mods\lab_fabric\init.lua','mods\lab_fabric\fabric.lua','mods\lab_fabric\assembly.lua','mods\luanti_ide\init.lua','mods\luanti_ide\local_registry.lua')) {
+    foreach ($required in @('game.conf','minetest.conf','mods\lab_foundation\mod.conf','mods\lab_foundation\init.lua','mods\lab_objects\mod.conf','mods\lab_objects\init.lua','mods\lab_interfaces\mod.conf','mods\lab_interfaces\init.lua','mods\lab_interfaces\descriptor.lua','mods\lab_interfaces\interface.lua','mods\lab_fabric\mod.conf','mods\lab_fabric\init.lua','mods\lab_fabric\fabric.lua','mods\lab_fabric\assembly.lua','mods\luanti_ide\init.lua','mods\luanti_ide\local_registry.lua','mods\lab_desktop\mod.conf','mods\lab_desktop\model.lua','mods\lab_desktop\init.lua','mods\lab_bindings\mod.conf','mods\lab_bindings\model.lua','mods\lab_bindings\init.lua','mods\lab_constructor\mod.conf','mods\lab_constructor\model.lua','mods\lab_constructor\init.lua')) {
         if (-not (Test-Path -LiteralPath (Join-Path $source $required) -PathType Leaf)) {
             throw "Missing source game file: $required"
         }
@@ -244,7 +244,7 @@ try {
     }
     Write-Event 'success' 'Installed and verified against source file inventory and SHA-256 hashes.'
     Write-Host 'Success. Open Luanti and select Luanti IDE Lab.'
-    Write-Host 'For this build, follow docs\TEST_LAB_003.md.'
+    Write-Host 'For this build, follow docs\TEST_LAB_006.md.'
     exit 0
 } catch {
     $message = $_.Exception.Message

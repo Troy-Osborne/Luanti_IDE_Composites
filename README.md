@@ -44,3 +44,6 @@ See [S02 test plan](docs/TEST_S02.md). This branch adds a local provider registr
 
 ## Spatial operating environment
 The game is an inhabitable spatial operating shell and application-construction environment, not merely a factory or dataflow editor. See [mission and architecture](docs/SPATIAL_OS.md). The optional [PrismPulse adapter](docs/PRISMPULSE_ADAPTER.md) adds host-side capability integration as a test of that general objective. LAB-003 game files are unchanged.
+
+## LAB-006 cumulative development candidate
+[One consolidated playtest](docs/TEST_LAB_006.md): [LAB-004 desktop](docs/BUILD_004.md), [LAB-005 generic bindings](docs/BUILD_005.md), [LAB-006 constructor](docs/BUILD_006.md). These extend LAB-003 without deleting existing graph or memory data. Runtime validation pending. The candidate adds spatial application stations, persistent project resource books, native/host capability binding and bounded read monitoring, editable assembly drafts and temporary analytic pose previews. The spatial OS is the goal; this is not a host kernel, arbitrary application launcher or physics solver.

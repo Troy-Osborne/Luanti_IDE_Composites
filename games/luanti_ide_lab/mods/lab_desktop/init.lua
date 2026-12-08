@@ -11,6 +11,7 @@ end
 local session=tostring(os.time()).."-"..mt.get_us_time()
 local seq=0
 local forms={}
+local selections={}
 local apps={}
 local esc=mt.formspec_escape
 local function log(event,data)
@@ -78,6 +79,7 @@ show=function(name,project,resource,message)
     for _,k in ipairs(pkeys) do pl[#pl+1]=esc(k.." "..s.projects[k].title) end
     for _,k in ipairs(rkeys) do rl[#rl+1]=esc(k.." "..resources[k].title) end
     for _,k in ipairs(akeys) do al[#al+1]=esc(apps[k].label) end
+    local ai=1;for j,k in ipairs(akeys) do if k==selections[name] then ai=j end end
     local pi,ri=1,1;for j,k in ipairs(pkeys) do if k==project then pi=j end end;for j,k in ipairs(rkeys) do if k==resource then ri=j end end
     local form="lab_desktop:"..session..":"..(seq+1)
     log("form_open",{project=project,resource=resource})
@@ -91,13 +93,12 @@ show=function(name,project,resource,message)
         "field[0.4,8.35;3.3,0.8;resource_title;New resource;]dropdown[3.9,8.35;1.6,0.8;kind;note,code,contract;1]"..
         "button[0.4,9.35;2.4,0.8;new_resource;Add book]button[3,9.35;2.5,0.8;save;Save book]"..
         "textarea[5.9,1.5;9.6,4.6;body;"..esc(resource and (resources[resource].title.." | revision "..resources[resource].revision) or "Resource editor")..";"..esc(value).."]"..
-        "textlist[5.9,6.4;9.6,2.1;applications;"..table.concat(al,",")..";1;false]"..
+        "textlist[5.9,6.4;9.6,2.1;applications;"..table.concat(al,",")..";"..ai..";false]"..
         "button[5.9,8.8;2.8,0.8;launch;Open app]button[8.9,8.8;3.2,0.8;place;Place station]button[12.3,8.8;3.2,0.8;confirm;Confirm UI]"..
         "textarea[0.4,10.3;11.5,1.2;;Guidance;"..esc(message or "Books are saved text, not executable code. Select an app and place a station; right-click it later.").."]"..
         "button_exit[12.5,10.8;3,0.8;close;Close]"
     mt.show_formspec(name,form,fs)
 end
-local selections={}
 mt.register_on_player_receive_fields(function(player,form,f)
     if form:sub(1,12)~="lab_desktop:" then return false end
     local name=player:get_player_name();local a=forms[name]
