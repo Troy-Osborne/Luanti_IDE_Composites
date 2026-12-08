@@ -20,3 +20,6 @@ See [design direction](docs/ENVIRONMENT.md), [roadmap](docs/ROADMAP.md), [bridge
 ## Status
 
 Early prototype mod, with an in-game workbench, local capability registration and optional authenticated host bridge. The custom game, general event fabric, descriptor-driven dynamic forms, external event ingress and compositor are future development; this is not yet a finished game.
+
+## Current gated playtest
+Start with [S00-001 instructions](docs/TEST_S00.md) and the [test ladder](docs/TEST_LADDER.md). A minimal standalone game now lives in `games/luanti_ide_lab`. It runs without the optional earlier mod/host bridge. Runtime validation is pending; no subsequent layer is assumed working.
