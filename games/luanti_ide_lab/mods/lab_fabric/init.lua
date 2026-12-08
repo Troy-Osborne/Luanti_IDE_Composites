@@ -23,12 +23,19 @@ local function log(stage,event,data)
     mt.log("action","[IDE-LAB] "..mt.write_json(data))
 end
 local raw=storage:get_string("workspace")
+local previous_digest=storage:get_string("shutdown_digest")
+local previous_session=storage:get_string("shutdown_session")
+local digest_match=nil
+if raw~="" and previous_digest~="" and previous_session~="" and previous_session~=session and mt.sha1 then
+    digest_match=mt.sha1(raw)==previous_digest
+    log("FABRIC","restart_digest",{status=digest_match and "PASS" or "FAIL",previous_session=previous_session})
+end
 if raw~="" then
     local ok,s=pcall(mt.parse_json,raw)
     if not ok or type(s)~="table" or not graph.restore(s.graph) or (s.positions~=nil and type(s.positions)~="table") or type(s.next_id)~="number" or s.next_id%1~=0 or s.next_id<1 or s.next_id>1000000000 then
         ready=false;last="Stored workspace could not be read. Preserved without changes; send the log."
         log("FABRIC","restore_failed",{})
-    else positions=s.positions or {};next_id=s.next_id;log("FABRIC","restored",{tick=graph.snapshot().tick}) end
+    else positions=s.positions or {};next_id=s.next_id;log("FABRIC","restored",{tick=graph.snapshot().tick,revision=graph.snapshot().revision}) end
 end
 local function save()
     if not ready then return false end
@@ -46,6 +53,17 @@ local function valid_position(p)
     if type(p)~="table" then return false end
     for _,k in ipairs({"x","y","z"}) do if type(p[k])~="number" or p[k]%1~=0 or math.abs(p[k])>30900 then return false end end
     return true
+end
+-- A restored logical graph must retain a one-to-one spatial binding.
+if raw~="" and ready then
+    local snapshot=graph.snapshot();local occupied={}
+    for id,n in pairs(snapshot.nodes) do
+        local p=positions[id]
+        if not valid_position(p) or occupied[mt.pos_to_string(p)] then ready=false;break end
+        occupied[mt.pos_to_string(p)]=true
+    end
+    for id in pairs(positions) do if not snapshot.nodes[id] then ready=false end end
+    if not ready then last="Workspace bindings invalid. Saved data preserved; send debug.txt.";log("FABRIC","binding_restore_failed",{}) end
 end
 local function located(id,name)
     local p=positions[id];local player=mt.get_player_by_name(name)
@@ -223,9 +241,29 @@ mt.register_on_joinplayer(function(player)
                 last="Example created and stepped: memory = 6. Explore the colored blocks or open /lab."
             else log("FABRIC_WORLD","auto_summary",{status="INCOMPLETE",reason="demo placement incomplete"}) end
         else
-            log("FABRIC_WORLD","workspace_existing",{ready=ready,tick=graph.snapshot().tick})
+            local matched,missing,unloaded=0,0,0
+            for id,n in pairs(graph.snapshot().nodes) do
+                local p=positions[id]
+                if not valid_position(p) then missing=missing+1 else
+                    local node=mt.get_node_or_nil(p)
+                    if not node or node.name=="ignore" then unloaded=unloaded+1
+                    elseif node.name=="lab_fabric:"..n.kind and mt.get_meta(p):get_string("graph_id")==id then matched=matched+1
+                    else missing=missing+1 end
+                end
+            end
+            log("FABRIC_WORLD","workspace_existing",{ready=ready,tick=graph.snapshot().tick,matched=matched,missing=missing,unloaded=unloaded,
+                status=(not ready or missing>0 or digest_match==false) and "FAIL" or ((unloaded>0 or digest_match==nil) and "INCOMPLETE" or "PASS")})
         end
         mt.chat_send_player(name,"Integrated lab: /lab opens the workspace. Right-click colored blocks to connect and inspect.")
     end)
 end)
-mt.register_on_shutdown(function() running=false;save();log("FABRIC","shutdown",{tick=graph.snapshot().tick,manual_formspec=confirmed and "CONFIRMED" or "PENDING"}) end)
+mt.register_on_shutdown(function()
+    running=false
+    local saved=save()
+    local data=storage:get_string("workspace")
+    if saved and ready and data~="" and mt.sha1 then
+        storage:set_string("shutdown_digest",mt.sha1(data))
+        storage:set_string("shutdown_session",session)
+    end
+    log("FABRIC","shutdown",{tick=graph.snapshot().tick,revision=graph.snapshot().revision,saved=saved==true,manual_formspec=confirmed and "CONFIRMED" or "PENDING"})
+end)
