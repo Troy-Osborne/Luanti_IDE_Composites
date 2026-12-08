@@ -68,9 +68,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--workspace", help="optional directory exposed read-only")
+    parser.add_argument("--prism-port", type=int, help="opt-in PrismPulse IPC port (distinct from HTTP port)")
+    parser.add_argument("--prism-channel", action="append", default=[], help="explicit writable channel; repeat for more")
     args = parser.parse_args()
     token = os.environ.get("LUANTI_IDE_TOKEN", "")
-    with make_server(token, make_registry(args.workspace), args.port) as server:
+    registry = make_registry(args.workspace)
+    if args.prism_port is not None:
+        from .prismpulse import PrismPulse
+        if args.prism_port == args.port:
+            parser.error("PrismPulse and HTTP bridge must use different ports")
+        PrismPulse(args.prism_port, os.environ.get("PRISMPULSE_TOKEN", ""), args.prism_channel).register(registry)
+    elif args.prism_channel:
+        parser.error("--prism-channel requires --prism-port")
+    with make_server(token, registry, args.port) as server:
         print("Luanti IDE bridge: http://127.0.0.1:%s" % server.server_port, flush=True)
         try:
             server.serve_forever()

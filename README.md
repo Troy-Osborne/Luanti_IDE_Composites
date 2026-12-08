@@ -41,3 +41,6 @@ See [S02 test plan](docs/TEST_S02.md). This branch adds a local provider registr
 
 ## LAB-003 — integrated candidate
 [S01 runtime evidence](docs/evidence/S01-002.md) confirms foundation and persistence. [Integrated playtest](docs/TEST_LAB_003.md) combines generated interfaces, a persistent typed spatial dataflow workspace, optional local/host capability workbench and assembly topology prototype. No real articulated physics or external graph provider yet. Earlier build remains pinned; candidate runtime validation pending.
+
+## Spatial operating environment
+The game is an inhabitable spatial operating shell and application-construction environment, not merely a factory or dataflow editor. See [mission and architecture](docs/SPATIAL_OS.md). The optional [PrismPulse adapter](docs/PRISMPULSE_ADAPTER.md) adds host-side capability integration as a test of that general objective. LAB-003 game files are unchanged.
