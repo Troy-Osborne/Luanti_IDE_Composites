@@ -42,3 +42,6 @@ Local trusted mod code may register capabilities. User-authored code and externa
 6. Disconnect and reconnect an external provider; observe bounded degradation while unrelated local loops continue.
 
 The first two are M0 smoke-test goals; the rest are future acceptance tests, not implemented features.
+
+## Spatial IDE construction as a central objective
+The game must enable construction of application-specific 3D IDEs for external software and native systems, with the world acting as interface, memory, abstract machine and physical environment. These roles overlap and are extensible; external integration is central even though local use is independent of external processes. [Spatial IDE contract](SPATIAL_IDE_CONTRACT.md) defines the long-term integration requirements and embodied cognition direction without changing the current test gate.

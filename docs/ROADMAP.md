@@ -29,3 +29,6 @@ The complete earlier design is preserved in [the archive](archive/SLF_Architectu
 - Code books are data until validated and explicitly authorized; Prolog modules alone are not a sandbox.
 - Do not claim physical fidelity, persistence or exactly-once semantics until tested.
 - Keep Windows launch and low-memory deployment first-class. Avoid extra services until justified.
+
+## Long-term integration objective
+The [spatial IDE contract](SPATIAL_IDE_CONTRACT.md) is a mission-level requirement: enable users to construct bespoke 3D IDEs for arbitrary adapted external projects, using Luanti as memory, interface, abstract machine and physical environment. The four roles are not exclusive categories. Future embodied cognition tests must expose comparable observation/action contracts and reproducible experiment state. All staged implementation remains gated by the [automatic-first test policy](AUTOMATIC_TESTING.md).

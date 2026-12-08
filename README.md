@@ -2,7 +2,7 @@
 
 An extensible game and spatial development environment built in Luanti.
 
-**Mission:** Build a rich interactive 3D environment in which people create, inspect, program, operate and connect systems. Most ordinary interaction, game logic, world state and feedback should live in the game itself. External programs are optional participants, not a mandatory backend.
+**Mission:** Build a game in Luanti that enables people and applications to construct rich 3D IDEs for external software and native systems, integrating spatial interfaces, persistent memory, abstract machines and physical environments for later embodied cognition experiments. Most ordinary interaction and game logic should live in the game. External integration is a central goal, while external runtimes are optional for local work. See [spatial IDE integration contract](docs/SPATIAL_IDE_CONTRACT.md).
 
 The repository name is historical. Terminals, code books, entities, mechanical construction, data routing, Prolog, NSR, instruments and external applications are examples of what the environment can support, not a closed feature taxonomy. The entity constructor/compositor remains a flagship eventual capability.
 
