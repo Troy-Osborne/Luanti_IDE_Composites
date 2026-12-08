@@ -35,7 +35,7 @@ def make_server(token, registry, port=8765):
             auth = self.headers.get("Authorization", "").encode("utf-8")
             if not hmac.compare_digest(auth, ("Bearer " + token).encode("ascii")):
                 return self.fail(401, "unauthorized")
-            if self.path not in ("/v1/capabilities", "/v1/invoke"):
+            if self.path not in ("/v1/capabilities", "/v1/invoke", "/v1/read"):
                 return self.fail(404, "unknown endpoint")
             try:
                 n = int(self.headers.get("Content-Length", "0"))
@@ -52,6 +52,8 @@ def make_server(token, registry, port=8765):
                 if self.path == "/v1/capabilities":
                     result = registry.catalog()
                 else:
+                    if self.path == "/v1/read" and not any(e["name"] == body.get("capability") and e.get("mode") == "read" for e in registry.catalog()):
+                        return self.fail(403, "capability is not declared read-only")
                     result = registry.invoke(body.get("capability"), body.get("args", {}))
                 # Validate serializability before sending headers.
                 json.dumps(result, allow_nan=False)

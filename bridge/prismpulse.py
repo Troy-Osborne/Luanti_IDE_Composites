@@ -83,7 +83,7 @@ class PrismPulse:
         return self._call("publish", values=values)
 
     def register(self, registry):
-        registry.register("prism.hello", "Discover PrismPulse protocol and connection status", {}, self.hello)
-        registry.register("prism.telemetry", "Read rendered-output telemetry and sample age", {}, self.telemetry)
+        registry.register("prism.hello", "Discover PrismPulse protocol and connection status", {}, self.hello, mode="read")
+        registry.register("prism.telemetry", "Read rendered-output telemetry and sample age", {}, self.telemetry, mode="read")
         if self.channels:
             registry.register("prism.publish", "Send normalized values to explicitly granted PrismPulse channels", {"values": {sorted(self.channels)[0]: 0.5}}, self.publish)

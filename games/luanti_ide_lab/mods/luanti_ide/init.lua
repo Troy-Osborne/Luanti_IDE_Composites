@@ -132,3 +132,46 @@ end)
 minetest.register_on_leaveplayer(function(player)
     state[player:get_player_name()] = nil
 end)
+
+
+-- Trusted asynchronous capability client shared by spatial applications.
+-- A single in-flight request, no implicit retries. No raw URL or token exposure.
+local shared_pending=false
+function luanti_ide.request_capability(name,mode,cap,args,callback)
+    if not allowed(name) or not http or #token<16 or port<1 or port>65535 or port%1~=0 then return nil,"bridge_unavailable" end
+    if shared_pending then return nil,"bridge_busy" end
+    if mode~="catalog" and mode~="read" and mode~="invoke" then return nil,"invalid_mode" end
+    if type(callback)~="function" then return nil,"invalid_callback" end
+    local data="{}"
+    if mode~="catalog" then
+        if type(cap)~="string" or #cap>128 or not cap:match("^[%w_.%-]+$") or type(args)~="string" or #args>16384 or not args:match("^%s*{") then return nil,"invalid_request" end
+        local ok,decoded=pcall(minetest.parse_json,args)
+        if not ok or type(decoded)~="table" then return nil,"invalid_json" end
+        data='{"capability":'..minetest.write_json(cap)..',"args":'..args..'}'
+    end
+    shared_pending=true
+    local endpoint=mode=="catalog" and "/v1/capabilities" or (mode=="read" and "/v1/read" or "/v1/invoke")
+    local sent=pcall(http.fetch,{
+        url="http://127.0.0.1:"..port..endpoint,method="POST",timeout=3,data=data,
+        extra_headers={"Content-Type: application/json","Authorization: Bearer "..token}
+    },function(res)
+        shared_pending=false
+        local response
+        if type(res.data)=="string" and #res.data<=65536 then
+            local ok,v=pcall(minetest.parse_json,res.data)
+            if ok and type(v)=="table" and type(v.ok)=="boolean" then response=v end
+        end
+        if response and response.ok then callback("ok",response.result)
+        elseif response and response.ok==false then callback("rejected")
+        else callback(mode=="invoke" and "uncertain" or "unavailable") end
+    end)
+    if not sent then shared_pending=false;return nil,"bridge_unavailable" end
+    return true
+end
+function luanti_ide.local_catalog() return local_registry.catalog() end
+function luanti_ide.local_call(name,cap,args)
+    if not allowed(name) then return nil,"denied" end
+    local ok,decoded=pcall(minetest.parse_json,args)
+    if not ok or type(decoded)~="table" or not args:match("^%s*{") then return nil,"invalid_json" end
+    return local_registry.invoke(cap,decoded,{player=name})
+end
