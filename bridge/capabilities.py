@@ -8,13 +8,13 @@ class Registry:
     def __init__(self):
         self._entries = {}
 
-    def register(self, name, description, input_example, handler, *, mode="effect"):
+    def register(self, name, description, input_example, handler, *, mode="effect", panel=None):
         if mode not in ("read", "effect"):
             raise ValueError("invalid capability mode")
         if name in self._entries:
             raise ValueError("duplicate capability")
         self._entries[name] = (
-            {"name": name, "description": description, "input": input_example, "mode": mode},
+            {"name": name, "description": description, "input": input_example, "mode": mode, "panel": panel},
             handler,
         )
 
@@ -51,8 +51,8 @@ def workspace_path(root, args):
 
 def make_registry(workspace=None):
     registry = Registry()
-    registry.register("core.echo", "Return an input JSON object", {"message": "hello"}, lambda args: args, mode="read")
-    registry.register("math.add", "Add two bounded numbers", {"a": 2, "b": 3}, add, mode="read")
+    registry.register("core.echo", "Return an input JSON object", {"message": "hello"}, lambda args: args, mode="read", panel={"version": 1, "title": "Echo", "fields": [{"key": "message", "kind": "text", "label": "Message", "default": "hello"}]})
+    registry.register("math.add", "Add two bounded numbers", {"a": 2, "b": 3}, add, mode="read", panel={"version": 1, "title": "Add numbers", "fields": [{"key": k, "kind": "number", "label": k.upper(), "default": v, "min": -1e100, "max": 1e100} for k, v in (("a", 2), ("b", 3))]})
     if workspace is not None:
         root = Path(workspace).resolve(strict=True)
         if not root.is_dir():
@@ -73,6 +73,6 @@ def make_registry(workspace=None):
                 raise ValueError("file exceeds 16 KiB preview limit")
             return {"text": data.decode("utf-8")}
 
-        registry.register("workspace.list", "List selected workspace directory", {"path": "."}, list_files, mode="read")
-        registry.register("workspace.read", "Read small UTF-8 file in selected workspace", {"path": "README.md"}, read_text, mode="read")
+        registry.register("workspace.list", "List selected workspace directory", {"path": "."}, list_files, mode="read", panel={"version": 1, "title": "List workspace", "fields": [{"key": "path", "kind": "text", "label": "Relative directory", "default": "."}]})
+        registry.register("workspace.read", "Read small UTF-8 file in selected workspace", {"path": "README.md"}, read_text, mode="read", panel={"version": 1, "title": "Read workspace text", "fields": [{"key": "path", "kind": "text", "label": "Relative file", "default": "README.md"}]})
     return registry

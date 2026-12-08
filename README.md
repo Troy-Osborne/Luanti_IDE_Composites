@@ -47,3 +47,6 @@ The game is an inhabitable spatial operating shell and application-construction 
 
 ## LAB-006 cumulative development candidate
 [One consolidated playtest](docs/TEST_LAB_006.md): [LAB-004 desktop](docs/BUILD_004.md), [LAB-005 generic bindings](docs/BUILD_005.md), [LAB-006 constructor](docs/BUILD_006.md). These extend LAB-003 without deleting existing graph or memory data. Runtime validation pending. The candidate adds spatial application stations, persistent project resource books, native/host capability binding and bounded read monitoring, editable assembly drafts and temporary analytic pose previews. The spatial OS is the goal; this is not a host kernel, arbitrary application launcher or physics solver.
+
+## LAB-007 candidate
+[Constructible application control panels](docs/BUILD_007.md) use explicit provider schemas rather than JSON examples as a source of typed controls. The earlier binding workbench remains available. See [architecture patterns](docs/ARCHITECTURE_PATTERNS.md) for intended ownership, resource, command, scheduling and projection contracts. Runtime validation pending.

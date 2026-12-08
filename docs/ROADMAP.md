@@ -41,3 +41,6 @@ The [spatial operating environment contract](SPATIAL_OS.md) is mission-level: ap
 
 ## Cumulative development cadence
 LAB-004–006 are successive candidate builds; the user may validate all with one playtest and a restart. Offline tests run independently, and runtime evidence is separated per module. Keep moving ahead on independent contracts and features without requiring UI sign-off at each small step. Preserve the earlier pinned release. Next targets: multi-graph project scopes, generated typed app controls, live resource/graph bindings, code-book interpreter and packet provenance, reversible station operations, durable jobs and physical dynamics. Keep the inhabited spatial OS as the unifying design, not a collection of unrelated demos.
+
+## Architecture implementation contract
+[Patterns and ownership decisions](ARCHITECTURE_PATTERNS.md) define the target boundaries and acceptance criteria for concurrent work. [LAB-007](BUILD_007.md) adds explicit typed capability panels; next is shared resource binding, station lifecycle and packet execution. Continue independent development without waiting for each visual sign-off, but do not turn missing evidence into a pass.
