@@ -1,6 +1,6 @@
--- Stage 00 only. No external services, no HTTP, no world-mod dependencies.
+-- Stage 00 regression harness retained in S01. No external services, no HTTP, no world-mod dependencies.
 local mt = minetest
-local BUILD = "S00-001"
+local BUILD = "S01-001"
 local storage = mt.get_mod_storage()
 local boot = storage:get_int("boot_count") + 1
 local previous_clicks = storage:get_int("click_count")
@@ -132,7 +132,7 @@ end)
 mt.register_on_joinplayer(function(player)
     check("player_join", true)
     mt.chat_send_player(player:get_player_name(),
-        "IDE Lab S00: wait for terrain, then type /labtest in chat.")
+        "IDE Lab S01: type /labobject for persistence testing, or /labtest for the foundation regression.")
 end)
 
 mt.register_on_leaveplayer(function(player)

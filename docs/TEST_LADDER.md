@@ -1,7 +1,7 @@
 # Gated development and testing
 The user boots the custom Luanti game, performs a short in-game sequence, exits normally, and returns the debug log. Every future build must extend the diagnostic harness with versioned test IDs and summaries. Do not require Python or external services until their own test layer. Preserve all preceding checks, and never declare an unrun layer passed.
 
-## Ordered layers (planned, not implemented except S00)
+## Ordered layers (S00 validated; S01 implemented, awaiting playtest; later stages planned)
 | Stage | Capability | Test actions | Evidence / gate |
 |---|---|---|---|
 | S00 | Standalone game boot and interaction | Create local world; run station; click test; report; close | 8 checks, shutdown marker, engine errors, tick statistics |
@@ -28,4 +28,4 @@ The order is a dependency ladder, not a fixed definition of the game. S08 can be
 - The current prototype mod and original architecture are retained; only the standalone game foundation is part of S00.
 
 ## Cross-cutting UX and setup gates
-Every stage after S00 must satisfy the [user experience contract](UX_CONTRACT.md), including a happy path, a valid off-path exploration and error recovery. Setup tooling is a parallel track; test in a disposable user-data directory per [setup guide](SETUP_TOOLS.md). Do not change the current S00 game while the user is testing it.
+Every stage after S00 must satisfy the [user experience contract](UX_CONTRACT.md), including a happy path, a valid off-path exploration and error recovery. Setup tooling is a parallel track; test in a disposable user-data directory per [setup guide](SETUP_TOOLS.md). Freeze the current game build while the user is testing it. S00 passed; S01 is the next test.

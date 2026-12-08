@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $source = Join-Path $repo 'games\luanti_ide_lab'
 $gameId = 'luanti_ide_lab'
-$build = 'S00-001'
+$build = 'S01-001'
 $logDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'LuantiIDE\setup-logs'
 [void][IO.Directory]::CreateDirectory($logDir)
 $prior = Get-ChildItem -LiteralPath $logDir -Filter '*.jsonl' -File |
@@ -105,7 +105,7 @@ function Select-DataDir {
     if ($DataDir) { return $DataDir }
     $candidates = @(
         (Join-Path $env:APPDATA 'Luanti'),
-        (Join-Path $env:APPDATA 'minetest')
+        (Join-Path $env:APPDATA 'Minetest')
     ) | Where-Object { Test-Path -LiteralPath $_ -PathType Container } | Select-Object -Unique
     Write-Host 'Luanti: About -> Open User Data Directory gives the exact folder.'
     if (@($candidates).Count -gt 0) {
@@ -128,7 +128,7 @@ try {
     if ($Mode -in @('Repair','Diagnose')) { Explain-Prior }
 
     Set-Phase 'SOURCE'
-    foreach ($required in @('game.conf','minetest.conf','mods\lab_foundation\mod.conf','mods\lab_foundation\init.lua')) {
+    foreach ($required in @('game.conf','minetest.conf','mods\lab_foundation\mod.conf','mods\lab_foundation\init.lua','mods\lab_objects\mod.conf','mods\lab_objects\init.lua')) {
         if (-not (Test-Path -LiteralPath (Join-Path $source $required) -PathType Leaf)) {
             throw "Missing source game file: $required"
         }
@@ -244,7 +244,7 @@ try {
     }
     Write-Event 'success' 'Installed and verified against source file inventory and SHA-256 hashes.'
     Write-Host 'Success. Open Luanti and select Luanti IDE Lab.'
-    Write-Host 'For this build, follow docs\TEST_S00.md.'
+    Write-Host 'For this build, follow docs\TEST_S01.md.'
     exit 0
 } catch {
     $message = $_.Exception.Message
