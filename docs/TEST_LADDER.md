@@ -29,3 +29,6 @@ The order is a dependency ladder, not a fixed definition of the game. S08 can be
 
 ## Cross-cutting UX and setup gates
 Every stage after S00 must satisfy the [user experience contract](UX_CONTRACT.md), including a happy path, a valid off-path exploration and error recovery. Setup tooling is a parallel track; test in a disposable user-data directory per [setup guide](SETUP_TOOLS.md). Freeze the current game build while the user is testing it. S00 passed; S01 is the next test.
+
+## Automatic-first gate
+[Automatic test policy](AUTOMATIC_TESTING.md) supersedes manual sequences wherever a check is machine-verifiable. Every build runs available prior-stage regressions automatically. Human confirmation is restricted to actual reachability, usability and observations not derivable from logs. S01-001 partial evidence is recorded; S01-002 awaits runtime validation.

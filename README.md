@@ -29,3 +29,6 @@ See the [user experience contract](docs/UX_CONTRACT.md) and [setup tools guide](
 
 ## Current stage: S01-001
 [S00 evidence](docs/evidence/S00-001.md): 8/8 passed on Luanti 5.17.0, normal shutdown. [S01 test instructions](docs/TEST_S01.md): persistent memory block, stable identity, revision, invalid-input recovery and verification across two sessions. S01 implementation awaiting runtime validation; no later layer implemented.
+
+## S01-002: automatic-first testing
+Boot the same S01 world, let tests run, confirm the actual formspec, exit and send the log. See [instructions](docs/TEST_S01.md), [automatic test policy](docs/AUTOMATIC_TESTING.md) and [prior evidence](docs/evidence/S01-001.md). The new suite is not yet runtime-validated.

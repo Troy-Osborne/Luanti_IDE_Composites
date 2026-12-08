@@ -1,6 +1,6 @@
 -- Stage 00 regression harness retained in S01. No external services, no HTTP, no world-mod dependencies.
 local mt = minetest
-local BUILD = "S01-001"
+local BUILD = "S01-002"
 local storage = mt.get_mod_storage()
 local boot = storage:get_int("boot_count") + 1
 local previous_clicks = storage:get_int("click_count")
@@ -59,6 +59,11 @@ mt.register_alias("mapgen_stone", "lab_foundation:ground")
 mt.register_alias("mapgen_water_source", "lab_foundation:water")
 mt.register_alias("mapgen_river_water_source", "lab_foundation:water")
 
+local function increment(key)
+    local next_count=storage:get_int(key)+1
+    storage:set_int(key,next_count)
+    return storage:get_int(key)==next_count,next_count
+end
 local FORM = "lab_foundation:station:"
 local function show_station(player, pos)
     local name = player:get_player_name()
@@ -105,9 +110,8 @@ mt.register_on_player_receive_fields(function(player, formname, fields)
         -- Consume this form's probe once. A second deliberate right-click may run another.
         open_forms[name] = nil
         check("form_submit", true)
-        local next_count = storage:get_int("click_count") + 1
-        storage:set_int("click_count", next_count)
-        check("counter_write", storage:get_int("click_count") == next_count,
+        local ok,next_count=increment("click_count")
+        check("counter_write",ok,
             "saved clicks=" .. next_count)
         mt.close_formspec(name, formname)
         mt.chat_send_player(name, "Interaction recorded. Run /labtest report, then exit normally.")
@@ -132,7 +136,7 @@ end)
 mt.register_on_joinplayer(function(player)
     check("player_join", true)
     mt.chat_send_player(player:get_player_name(),
-        "IDE Lab S01: type /labobject for persistence testing, or /labtest for the foundation regression.")
+        "IDE Lab: automatic tests will run after terrain loads. Follow the interface prompt.")
 end)
 
 mt.register_on_leaveplayer(function(player)
@@ -176,4 +180,39 @@ mt.register_chatcommand("labtest", {
 
 mt.register_on_shutdown(function()
     emit("shutdown", summary())
+end)
+
+
+-- S00 automatic regression uses an isolated counter key and temporary station.
+-- Actual UI reachability remains human evidence, not a simulated success.
+local auto_done=false
+local function foundation_auto(name,attempt)
+    local player=mt.get_player_by_name(name)
+    if not player then return end
+    local p=vector.round(player:get_pos())
+    local pos={x=p.x,y=p.y+2,z=p.z+3}
+    local node=mt.get_node_or_nil(pos)
+    if not node or node.name~="air" or mt.is_protected(pos,name) then
+        if attempt<10 then mt.after(1,foundation_auto,name,attempt+1); return end
+        emit("auto_regression",{stage="S00",status="INCOMPLETE",reason="no clear loaded fixture position"})
+        return
+    end
+    mt.set_node(pos,{name="lab_foundation:station"})
+    local placed=mt.get_node(pos).name=="lab_foundation:station"
+    if placed then mt.remove_node(pos) end
+    local cleaned=mt.get_node(pos).name=="air"
+    local counter_ok=increment("auto_counter")
+    local s=summary()
+    local core=checks.mods_loaded and checks.storage_roundtrip and checks.player_join and checks.timer
+    emit("auto_regression",{stage="S00",status=core and placed and cleaned and counter_ok and "PASS" or "FAIL",
+        mods_loaded=checks.mods_loaded,storage_roundtrip=checks.storage_roundtrip,
+        player_join=checks.player_join,timer=checks.timer,station_ready=placed,
+        counter_write=counter_ok,fixture_cleanup=cleaned,
+        manual_rightclick="not simulated",manual_form_submit="not simulated",
+        ticks=s.ticks})
+end
+mt.register_on_joinplayer(function(player)
+    if auto_done or not mt.is_singleplayer() then return end
+    auto_done=true
+    mt.after(1.5,foundation_auto,player:get_player_name(),1)
 end)

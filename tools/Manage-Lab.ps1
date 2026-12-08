@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $source = Join-Path $repo 'games\luanti_ide_lab'
 $gameId = 'luanti_ide_lab'
-$build = 'S01-001'
+$build = 'S01-002'
 $logDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'LuantiIDE\setup-logs'
 [void][IO.Directory]::CreateDirectory($logDir)
 $prior = Get-ChildItem -LiteralPath $logDir -Filter '*.jsonl' -File |
