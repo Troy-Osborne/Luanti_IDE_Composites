@@ -267,3 +267,6 @@ mt.register_on_shutdown(function()
     end
     log("FABRIC","shutdown",{tick=graph.snapshot().tick,revision=graph.snapshot().revision,saved=saved==true,manual_formspec=confirmed and "CONFIRMED" or "PENDING"})
 end)
+
+-- Trusted in-world application launcher.
+lab_fabric={open=function(name) if not player_ok(name) then return false end;show(name);return true end}
