@@ -38,3 +38,6 @@ Use larger experimental releases with separately reported evidence rather than r
 
 ## Spatial OS direction
 The [spatial operating environment contract](SPATIAL_OS.md) is mission-level: applications, workspace construction, memory/resources, operations/jobs, abstract machine and physical environment all available from inside the world. PrismPulse is an external application test case, not a new dependency or project focus. Its protocol adapter is optional; future releases generalize provider binding and spatial application construction rather than accumulating isolated desktop workbenches.
+
+## Cumulative development cadence
+LAB-004–006 are successive candidate builds; the user may validate all with one playtest and a restart. Offline tests run independently, and runtime evidence is separated per module. Keep moving ahead on independent contracts and features without requiring UI sign-off at each small step. Preserve the earlier pinned release. Next targets: multi-graph project scopes, generated typed app controls, live resource/graph bindings, code-book interpreter and packet provenance, reversible station operations, durable jobs and physical dynamics. Keep the inhabited spatial OS as the unifying design, not a collection of unrelated demos.

@@ -143,7 +143,15 @@ mt.register_on_joinplayer(function(player)
     local name=player:get_player_name()
     mt.after(10,function()
         if not allowed(name) then return end
-        local checks=model.selftest();local p,n=0,0
+        local checks=model.selftest()
+        local fixture=model.new()
+        local p1=fixture.project("Fixture")
+        local r1=fixture.resource(p1,"Text","note","roundtrip")
+        fixture.station(p1,"Station","desktop",{x=1,y=2,z=3})
+        local json=mt.write_json(fixture.snapshot())
+        local restored=model.new()
+        checks.engine_json=json~=nil and restored.restore(mt.parse_json(json))==true and restored.snapshot().resources[r1].value=="roundtrip"
+        local p,n=0,0
         for k,v in pairs(checks) do n=n+1;if v then p=p+1 end;log("auto_check",{id=k,status=v and "PASS" or "FAIL"}) end
         log("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
         if ready and not next(state.snapshot().projects) then
@@ -151,6 +159,14 @@ mt.register_on_joinplayer(function(player)
             state.resource(project,"Welcome","note","Use /os to open the desktop. Place applications as stations. Code books are inert until a reviewed evaluator exists.")
             save();place(name,project,"desktop","Desktop")
         end
+        local matched,missing,unloaded=0,0,0
+        for id,s in pairs(state.snapshot().stations) do
+            local node=mt.get_node_or_nil(s.position)
+            if not node or node.name=="ignore" then unloaded=unloaded+1
+            elseif node.name=="lab_desktop:station" and mt.get_meta(s.position):get_string("station_id")==id then matched=matched+1
+            else missing=missing+1 end
+        end
+        log("station_bindings",{matched=matched,missing=missing,unloaded=unloaded,status=(not ready or missing>0) and "FAIL" or ((unloaded>0 or matched==0) and "INCOMPLETE" or "PASS")})
         mt.chat_send_player(name,"Spatial OS: /os or right-click the violet desktop station. Native projects and applications do not need the host.")
     end)
 end)

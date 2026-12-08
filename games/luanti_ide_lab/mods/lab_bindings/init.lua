@@ -168,8 +168,26 @@ end)
 mt.register_on_leaveplayer(function(p) local name=p:get_player_name();active[name]=nil;for k,m in pairs(monitors) do if m.name==name then monitors[k]=nil end end end)
 mt.register_on_shutdown(function() save();log("shutdown",{}) end)
 mt.register_on_mods_loaded(function()
-    local tests=model.selftest();local p,n=0,0
+    local tests=model.selftest()
+    local sample={provider="host",capability="math.add",args='{"a":2,"b":3}'}
+    local encoded=mt.write_json(sample)
+    local restored=encoded and model.validate(mt.parse_json(encoded))
+    tests.engine_json=restored~=nil and restored.args==sample.args
+    local p,n=0,0
     for k,v in pairs(tests) do n=n+1;if v then p=p+1 end;log("auto_check",{id=k,status=v and "PASS" or "FAIL"}) end
     log("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
 end)
 log("boot",{ready=ready,restored=raw~="" and ready})
+
+-- Native capability smoke through the same client used by the application station.
+local native_checked=false
+mt.register_on_joinplayer(function(player)
+    if native_checked or not mt.is_singleplayer() then return end
+    native_checked=true;local name=player:get_player_name()
+    mt.after(11,function()
+        if not allowed(name) then return end
+        local result=luanti_ide.local_call(name,"math.add",'{"a":2,"b":3}')
+        local ok=type(result)=="table" and result.ok==true and result.result==5
+        log("native_integration",{status=ok and "PASS" or "FAIL"})
+    end)
+end)

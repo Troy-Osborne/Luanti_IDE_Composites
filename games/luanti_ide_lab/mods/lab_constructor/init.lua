@@ -41,7 +41,9 @@ local function preview(name,b,amount,animated)
     else for id,p in pairs(b.parts) do poses[id]={position=p.position,yaw=0} end end
     clear(name)
     local start=player:get_pos();local d=player:get_look_dir()
-    local base={x=start.x+d.x*4,y=start.y+1,z=start.z+d.z*4};local list={};previews[name]=list
+    local h=math.sqrt(d.x*d.x+d.z*d.z)
+    if h<0.15 then return nil,"look_horizontally_into_clear_space" end
+    local base={x=start.x+d.x*4/h,y=start.y+1,z=start.z+d.z*4/h};local list={};previews[name]=list
     for id,p in pairs(poses) do
         local pos=vector.add(base,p.position)
         local node=mt.get_node_or_nil(vector.round(pos))
@@ -111,7 +113,13 @@ end)
 mt.register_on_leaveplayer(function(p) local n=p:get_player_name();clear(n);forms[n]=nil end)
 mt.register_on_shutdown(function() save();log("shutdown",{}) end)
 mt.register_on_mods_loaded(function()
-    local tests=model.selftest();local p,n=0,0
+    local tests=model.selftest()
+    local draft=model.new();local encoded=mt.write_json(draft.snapshot())
+    local restored=model.new()
+    tests.engine_empty_json=encoded~=nil and restored.restore(mt.parse_json(encoded))==true
+    draft.example(0);local encoded2=mt.write_json(draft.snapshot())
+    tests.engine_blueprint_json=encoded2~=nil and restored.restore(mt.parse_json(encoded2))==true and restored.compile()~=nil
+    local p,n=0,0
     for k,v in pairs(tests) do n=n+1;if v then p=p+1 end;log("auto_check",{id=k,status=v and "PASS" or "FAIL"}) end
     log("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
 end)
