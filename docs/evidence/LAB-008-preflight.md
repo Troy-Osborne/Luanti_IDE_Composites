@@ -1,0 +1,7 @@
+# LAB-008 developer preflight — 2026-12-09
+The new Lua domain models were independently reconstructed in /tmp and executed using texlua. Final Git blob hashes verified against the repository tree:
+- lab_panels/model.lua: 6cea59e115faff22c308574d071509788cc94aec — 10/10 pure checks.
+- lab_packets/model.lua: 8d30e485f7c8ff8e74d6effdebfc9c652cc5586e — 12/12 pure checks.
+Total 22/22 new pure checks. The panel schema test covers scalar types, bounds, fractions, missing arguments, duplicates, defaults, unsupported fields, rendering generation and zero-field schemas. Packet tests cover queue bounds, type rejection, reservations, cancellation, commit, lineage, deduplication, backpressure, snapshot copy isolation and invalid outputs.
+Reproduce: texlua tests/test_lab008.lua.
+The standalone model files were tested, not the new engine callbacks or actual formspecs. GitHub was accessed through the repository connector, since direct git clone could not resolve GitHub from the local environment. The Python schema metadata changes were source-reviewed, not executed in this pass. Prior LAB-006 evidence (51 Lua and 9 HTTP checks) is historical, not a new full regression run. No Luanti runtime or Windows updater validation performed. PrismPulse actual rendering, host discovery and in-game calls remain unverified. New automatic engine checks will run in the user's game. Do not promote the candidate to validated release without evidence.
