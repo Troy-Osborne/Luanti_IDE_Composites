@@ -35,3 +35,6 @@ Boot the same S01 world, let tests run, confirm the actual formspec, exit and se
 
 ## Independent development
 See [preflight](docs/PREFLIGHT.md) for the developer-side log analyser and isolated S02 descriptor prototype. These do not modify or replace the current S01-002 test game. No extra action is required from the tester.
+
+## S02 candidate branch only
+See [S02 test plan](docs/TEST_S02.md). This branch adds a local provider registry and generated formspecs. Main remains the S01-002 playtest; do not treat candidate runtime results as established.

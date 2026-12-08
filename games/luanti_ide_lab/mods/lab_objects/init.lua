@@ -2,12 +2,13 @@
 -- No network, no external dependencies. The test harness is deliberately local-only.
 local mt = minetest
 local storage = mt.get_mod_storage()
-local BUILD = "S01-002"
+local BUILD = "S02-001"
 local NODE = "lab_objects:memory"
 local FORM = "lab_objects:inspect:"
 local session = tostring(os.time()) .. "-" .. tostring(mt.get_us_time())
 local seq = 0
 local forms = {}
+local inspectors = {}
 local checks = {}
 local ui_confirmed=false
 local phase_a = {"object_created","object_opened","invalid_rejected","revision_saved","reopen_same"}
@@ -50,7 +51,7 @@ local function get(pos)
     local meta = mt.get_meta(pos)
     local id = meta:get_string("object_id")
     if id == "" then return nil end
-    return {id=id,rev=meta:get_int("revision"),value=meta:get_int("value"),pos=vector.new(pos)}
+    return {id=id,rev=meta:get_int("revision"),value=meta:get_int("value"),pos=vector.new(pos),kind=meta:get_string("interface_kind")}
 end
 local function matches(a,b)
     return a and b and a.id==b.id and a.rev==b.rev and a.value==b.value
@@ -140,7 +141,11 @@ mt.register_node(NODE,{
     groups={},
     diggable=false,
     on_rightclick=function(pos,node,player,itemstack)
-        if mt.is_singleplayer() and player and player:is_player() then show(player,pos) end
+        if mt.is_singleplayer() and player and player:is_player() then
+            local obj=get(pos)
+            local inspector=obj and inspectors[obj.kind]
+            if inspector then inspector(player,pos,obj) else show(player,pos) end
+        end
         return itemstack
     end,
 })
@@ -447,3 +452,33 @@ mt.register_chatcommand("labauto",{
 mt.register_on_shutdown(function()
     log("auto_shutdown",auto_summary())
 end)
+
+
+-- Trusted game-mod API for S02. The original primary memory is not retagged.
+lab_objects_api={
+    read=get,
+    register_inspector=function(kind,handler)
+        assert(type(kind)=="string" and kind~="" and not inspectors[kind] and type(handler)=="function")
+        inspectors[kind]=handler
+    end,
+    create=function(pos,name,kind)
+        if not inspectors[kind] then return nil,"unknown_interface" end
+        local obj,why=create_at(pos,name)
+        if not obj then return nil,why end
+        local meta=mt.get_meta(pos)
+        meta:set_string("interface_kind",kind)
+        meta:set_string("infotext",kind.." | "..obj.id.." - right-click")
+        return get(pos)
+    end,
+    edit=function(pos,name,expected,value)
+        if mt.is_protected(pos,name) then return nil,"denied" end
+        return edit_value(pos,expected,tostring(value))
+    end,
+    remove_fixture=function(pos,name,id)
+        local obj=get(pos)
+        if not obj or obj.id~=id or not inspectors[obj.kind] or mt.is_protected(pos,name) then return false end
+        mt.remove_node(pos)
+        local node=mt.get_node_or_nil(pos)
+        return node and node.name=="air"
+    end
+}
