@@ -23,3 +23,6 @@ Early prototype mod, with an in-game workbench, local capability registration an
 
 ## Current gated playtest
 Start with [S00-001 instructions](docs/TEST_S00.md) and the [test ladder](docs/TEST_LADDER.md). A minimal standalone game now lives in `games/luanti_ide_lab`. It runs without the optional earlier mod/host bridge. Runtime validation is pending; no subsequent layer is assumed working.
+
+## Usability and Windows setup
+See the [user experience contract](docs/UX_CONTRACT.md) and [setup tools guide](docs/SETUP_TOOLS.md). The installer, bundle-based updater, repair and read-only diagnosis wrappers are separate from the frozen S00 game. Their Windows runtime validation is pending.

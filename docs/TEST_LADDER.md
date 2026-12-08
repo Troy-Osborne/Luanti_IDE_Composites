@@ -26,3 +26,6 @@ The order is a dependency ladder, not a fixed definition of the game. S08 can be
 - Performance measurements are diagnostic, not pass thresholds until baseline data exists.
 - The next stage is authorized for development after reviewing the previous stage's results and resolving relevant defects.
 - The current prototype mod and original architecture are retained; only the standalone game foundation is part of S00.
+
+## Cross-cutting UX and setup gates
+Every stage after S00 must satisfy the [user experience contract](UX_CONTRACT.md), including a happy path, a valid off-path exploration and error recovery. Setup tooling is a parallel track; test in a disposable user-data directory per [setup guide](SETUP_TOOLS.md). Do not change the current S00 game while the user is testing it.
