@@ -50,3 +50,6 @@ The game is an inhabitable spatial operating shell and application-construction 
 
 ## LAB-007 candidate
 [Constructible application control panels](docs/BUILD_007.md) use explicit provider schemas rather than JSON examples as a source of typed controls. The earlier binding workbench remains available. See [architecture patterns](docs/ARCHITECTURE_PATTERNS.md) for intended ownership, resource, command, scheduling and projection contracts. Runtime validation pending.
+
+## LAB-008 cumulative candidate
+[One playtest](docs/TEST_LAB_008.md) combines LAB-006, [typed application panels](docs/BUILD_007.md) and [bounded packet execution](docs/BUILD_008.md). Development architecture is in [ARCHITECTURE_PATTERNS](docs/ARCHITECTURE_PATTERNS.md). Runtime validation pending; packet bench is session-local.

@@ -44,3 +44,6 @@ LAB-004–006 are successive candidate builds; the user may validate all with on
 
 ## Architecture implementation contract
 [Patterns and ownership decisions](ARCHITECTURE_PATTERNS.md) define the target boundaries and acceptance criteria for concurrent work. [LAB-007](BUILD_007.md) adds explicit typed capability panels; next is shared resource binding, station lifecycle and packet execution. Continue independent development without waiting for each visual sign-off, but do not turn missing evidence into a pass.
+
+## LAB-008 packet semantics
+Separate synchronous signals from discrete packets and asynchronous jobs. [Packet bench](BUILD_008.md) implements bounded reservation/commit/cancel/provenance and backpressure locally. Next promote its contracts into durable, versioned packet resources with explicit recovery, then connect physical views and external workers. Neither the temporary bench nor the scalar panel renderer is the final universal interface.

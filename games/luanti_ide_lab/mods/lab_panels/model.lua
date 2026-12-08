@@ -4,13 +4,16 @@ local function id(v) return type(v)=="string" and #v<=64 and v:match("^[%a_][%w_
 local function text(v,n) return type(v)=="string" and #v<=n and not v:find("%c") end
 local function number(v) return type(v)=="number" and v==v and math.abs(v)<=1e100 end
 function M.validate(s)
-    if type(s)~="table" or s.version~=1 or not text(s.title,80) or s.title=="" or type(s.fields)~="table" then return nil,"invalid_schema" end
-    if #s.fields>8 then return nil,"field_limit" end
-    local count=0;for k in pairs(s.fields) do if type(k)~="number" or k%1~=0 or k<1 or k>#s.fields then return nil,"invalid_fields" end;count=count+1 end
-    if count~=#s.fields then return nil,"invalid_fields" end
-    local clean={version=1,title=s.title,fields={}}
+    if type(s)~="table" or s.version~=1 or not text(s.title,80) or s.title=="" then return nil,"invalid_schema" end
+    local fields=s.fields
+    if fields==nil and s.field_count==0 then fields={} end
+    if type(fields)~="table" then return nil,"invalid_fields" end
+    if #fields>8 then return nil,"field_limit" end
+    local count=0;for k in pairs(fields) do if type(k)~="number" or k%1~=0 or k<1 or k>#fields then return nil,"invalid_fields" end;count=count+1 end
+    if count~=#fields then return nil,"invalid_fields" end
+    local clean={version=1,title=s.title,field_count=#fields,fields={}}
     local seen={}
-    for i,f in ipairs(s.fields) do
+    for i,f in ipairs(fields) do
         if type(f)~="table" or not id(f.key) or seen[f.key] or not text(f.label,80) or not text(f.help or "",240) then return nil,"invalid_field" end
         local c={key=f.key,label=f.label,help=f.help or "",kind=f.kind,default=f.default}
         if f.kind=="number" or f.kind=="integer" then
@@ -47,7 +50,7 @@ end
 function M.render(schema,values,esc)
     local out={}
     for i,f in ipairs(schema.fields) do
-        local v=values[f.key];if v==nil then v=f.default end
+        local v=values[f.key];if v==nil or (f.kind=="boolean" and type(v)~="boolean") or (f.kind~="boolean" and type(v)~="number" and type(v)~="string") then v=f.default end
         local x=.5+((i-1)%2)*7.2;local y=2+math.floor((i-1)/2)*1.35
         local key="arg_"..i
         if f.kind=="boolean" then
@@ -71,6 +74,7 @@ function M.selftest()
     s.fields[2].key="n";r.duplicate=not M.validate(s)
     s.fields[2].key="flag";s.fields[1].default=99;r.bad_default=not M.validate(s)
     s.fields[1].default=2;s.fields[3].kind="lua";r.unsupported=not M.validate(s)
+    r.zero=M.decode({version=1,title="Read",field_count=0},{})~=nil
     return r
 end
 return M

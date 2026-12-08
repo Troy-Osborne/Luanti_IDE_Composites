@@ -11,8 +11,8 @@ if raw~="" then
         local n=0
         for k,p in pairs(v.panels or {}) do
             n=n+1
-            if n>64 or type(k)~="string" or #k>64 or type(p)~="table" or (p.provider~="native" and p.provider~="host") or type(p.capability)~="string" or #p.capability>128 or type(p.values)~="table" then ready=false;break end
-            configs[k]=p
+            if n>64 or type(k)~="string" or #k>64 or type(p)~="table" or (p.provider~="native" and p.provider~="host") or type(p.capability)~="string" or #p.capability>128 or (p.values~=nil and type(p.values)~="table") then ready=false;break end
+            configs[k]={provider=p.provider,capability=p.capability,values=p.values or {}}
         end
     end
 end
@@ -98,12 +98,11 @@ mt.register_on_player_receive_fields(function(player,form,f)
                 pending[k]=nil
                 if status=="ok" then
                     catalogs[k]=catalog(value)
-                    configs[k]={provider=provider,capability="",values={}}
-                    save()
+                    if get(k).provider~=provider then configs[k]={provider=provider,capability="",values={}};save() end
                 end
                 results[k]={status=status,value=nil}
                 -- Never steal the player's screen on asynchronous completion.
-                mt.chat_send_player(name,"Panel discovery: "..status..". Refresh the panel.")
+                if allowed(name) then mt.chat_send_player(name,"Panel discovery: "..status..". Refresh the panel.") end
             end
             if provider=="native" then done("ok",luanti_ide.local_catalog());message="Select a declared panel."
             else
@@ -151,7 +150,10 @@ mt.register_on_player_receive_fields(function(player,form,f)
 end)
 mt.register_on_leaveplayer(function(player) active[player:get_player_name()]=nil end)
 mt.register_on_mods_loaded(function()
-    local r=model.selftest();local p,n=0,0
+    local r=model.selftest()
+    local zero=mt.write_json({version=1,title="Read",field_count=0,fields={}})
+    r.engine_zero=zero~=nil and model.validate(mt.parse_json(zero))~=nil
+    local p,n=0,0
     for k,v in pairs(r) do n=n+1;if v then p=p+1 end;log("auto_check",{id=k,status=v and "PASS" or "FAIL"}) end
     log("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
 end)
