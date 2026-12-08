@@ -115,23 +115,31 @@ function M.new(reg)
         return s
     end
     function a.restore(s)
-        if type(s)~="table" or s.version~=1 or not int(s.tick) or s.tick<0 or not int(s.revision) or s.revision<0 or type(s.nodes)~="table" or type(s.links)~="table" then return nil,"invalid_snapshot" end
+        if type(s)~="table" or s.version~=1 or not int(s.tick) or s.tick<0 or not int(s.revision) or s.revision<0 then return nil,"invalid_snapshot" end
+        -- Luanti serializes empty tables as JSON null. Only empty collections may be absent.
+        local nodes,links=s.nodes,s.links
+        if nodes==nil then nodes={} end
+        if links==nil then links={} end
+        if type(nodes)~="table" or type(links)~="table" then return nil,"invalid_snapshot" end
         local fresh=M.new(reg)
-        for name,n in pairs(s.nodes) do
-            if type(n)~="table" or not fresh.add(name,n.kind) or type(n.params)~="table" or type(n.outputs)~="table" then return nil,"invalid_node" end
+        for name,n in pairs(nodes) do
+            if type(n)~="table" or not fresh.add(name,n.kind) or type(n.outputs)~="table" then return nil,"invalid_node" end
             local spec=reg.ops[n.kind]
-            for k in pairs(spec.params) do if not fresh.set(name,k,n.params[k]) then return nil,"invalid_parameter" end end
+            local params=n.params
+            if params==nil then params={} end
+            if type(params)~="table" then return nil,"invalid_parameter" end
+            for k in pairs(spec.params) do if not fresh.set(name,k,params[k]) then return nil,"invalid_parameter" end end
             for k,p in pairs(spec.outputs) do if not valid_scalar(p.type,n.outputs[k]) then return nil,"invalid_output" end end
-            for k in pairs(n.params) do if not spec.params[k] then return nil,"unknown_parameter" end end
+            for k in pairs(params) do if not spec.params[k] then return nil,"unknown_parameter" end end
             for k in pairs(n.outputs) do if not spec.outputs[k] then return nil,"unknown_output" end end
         end
         local count=0
-        for k in pairs(s.links) do if not int(k) or k<1 or k>#s.links then return nil,"invalid_links" end count=count+1 end
-        if count~=#s.links or count>64 then return nil,"invalid_links" end
-        for _,l in ipairs(s.links) do if type(l)~="table" or not fresh.connect(l.from,l.out,l.to,l.input) then return nil,"invalid_link" end end
+        for k in pairs(links) do if not int(k) or k<1 or k>#links then return nil,"invalid_links" end count=count+1 end
+        if count~=#links or count>64 then return nil,"invalid_links" end
+        for _,l in ipairs(links) do if type(l)~="table" or not fresh.connect(l.from,l.out,l.to,l.input) then return nil,"invalid_link" end end
         local candidate=fresh.snapshot()
         if #candidate.links~=count then return nil,"duplicate_link" end
-        for name,n in pairs(s.nodes) do candidate.nodes[name].outputs=clone(n.outputs) end
+        for name,n in pairs(nodes) do candidate.nodes[name].outputs=clone(n.outputs) end
         g={nodes=candidate.nodes,links=candidate.links,tick=s.tick,revision=s.revision};return true
     end
     return a
@@ -157,6 +165,8 @@ function M.selftest()
     local before=o.snapshot();check("atomic_failure",not o.step() and o.snapshot().tick==before.tick and o.snapshot().nodes.a.outputs.out==before.nodes.a.outputs.out)
     check("disconnect",g.disconnect("c","input") and not g.disconnect("c","input"))
     check("remove",g.remove("a") and #g.snapshot().links==0)
+    local empty=M.new(r);check("empty_json_restore",empty.restore({version=1,tick=0,revision=0}) and not next(empty.snapshot().nodes))
+    local scalar=M.new(r);check("empty_params_restore",scalar.restore({version=1,tick=2,revision=3,nodes={m={kind="memory",outputs={out=7}}}}) and scalar.snapshot().nodes.m.outputs.out==7)
     return results
 end
 return M

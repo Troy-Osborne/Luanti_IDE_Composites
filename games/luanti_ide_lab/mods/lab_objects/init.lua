@@ -115,11 +115,7 @@ local function show(player,pos,message)
     local id=FORM..session..":"..tostring(seq+1)
     forms[name]={form=id,pos=vector.new(pos),object=obj}
     log("object_open",{id=obj.id,revision=obj.rev,value=obj.value,primary=is_primary(obj)})
-    if is_primary(obj) then
-        check("object_opened",true)
-        local cp=load_checkpoint()
-        -- User objects are independent of the automatic persistence checkpoint.
-    end
+    if is_primary(obj) then check("object_opened",true) end
     local esc=mt.formspec_escape
     mt.show_formspec(name,id,
         "formspec_version[4]size[12,7.5]"..
@@ -259,6 +255,7 @@ mt.register_chatcommand("labobject",{
     end,
 })
 local cp,err=load_checkpoint()
+if storage:get_string("checkpoint")~="" then log("legacy_checkpoint_retired",{reason="user-editable object is not an automatic fixture"}) end
 log("boot",{checkpoint_present=cp~=nil,checkpoint_error=err,previous_checkpoint=cp and {id=cp.id,revision=cp.rev,value=cp.value}})
 mt.register_on_shutdown(function()
     log("shutdown",{session_a=summarize(phase_a),session_b=summarize(phase_b)})

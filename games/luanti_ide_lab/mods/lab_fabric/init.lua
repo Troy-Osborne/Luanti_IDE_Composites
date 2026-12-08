@@ -7,7 +7,7 @@ local reg=fabric.registry()
 local graph=fabric.new(reg)
 local storage=mt.get_mod_storage()
 local session=tostring(os.time()).."-"..tostring(mt.get_us_time())
-local seq=0
+local sequences={}
 local active={}
 local selected={}
 local running=false
@@ -18,20 +18,21 @@ local ready=true
 local confirmed=false
 local last="Build a graph, select an output, then connect it to another block's input."
 local function log(stage,event,data)
-    seq=seq+1;data=data or {}
-    data.build,data.stage,data.session,data.seq,data.event="LAB-003",stage,session,seq,event
+    sequences[stage]=(sequences[stage] or 0)+1;data=data or {}
+    data.build,data.stage,data.session,data.seq,data.event="LAB-003",stage,session,sequences[stage],event
     mt.log("action","[IDE-LAB] "..mt.write_json(data))
 end
 local raw=storage:get_string("workspace")
 if raw~="" then
     local ok,s=pcall(mt.parse_json,raw)
-    if not ok or type(s)~="table" or not graph.restore(s.graph) or type(s.positions)~="table" or type(s.next_id)~="number" then
+    if not ok or type(s)~="table" or not graph.restore(s.graph) or (s.positions~=nil and type(s.positions)~="table") or type(s.next_id)~="number" or s.next_id%1~=0 or s.next_id<1 or s.next_id>1000000000 then
         ready=false;last="Stored workspace could not be read. Preserved without changes; send the log."
         log("FABRIC","restore_failed",{})
-    else positions=s.positions;next_id=s.next_id;log("FABRIC","restored",{tick=graph.snapshot().tick}) end
+    else positions=s.positions or {};next_id=s.next_id;log("FABRIC","restored",{tick=graph.snapshot().tick}) end
 end
 local function save()
     if not ready then return false end
+    if not next(graph.snapshot().nodes) and raw=="" then return true end
     local encoded=mt.write_json({graph=graph.snapshot(),positions=positions,next_id=next_id})
     if not encoded then running=false;last="Serialization failed; send the log.";return false end
     storage:set_string("workspace",encoded);return true
@@ -97,7 +98,7 @@ local function show(name,id)
     for k,n in pairs(s.nodes) do lines[#lines+1]=k.." "..n.kind.." = "..tostring(n.outputs.out) end;table.sort(lines)
     for _,l in ipairs(s.links) do lines[#lines+1]=l.from.."."..l.out.." -> "..l.to.."."..l.input end
     local o=id and s.nodes[id]
-    local form="lab_fabric:"..session..":"..(seq+1)
+    local form="lab_fabric:"..session..":"..((sequences.FABRIC or 0)+1)
     log("FABRIC","form_open",{kind=o and o.kind or "dashboard",id=id})
     active[name]={form=form,id=id,revision=s.revision}
     local fs="formspec_version[4]size[14,11]"..
@@ -170,6 +171,7 @@ mt.register_on_player_receive_fields(function(player,form,fields)
         last=ok and "Parameter updated. Step or run to propagate." or tostring(why)
     elseif fields.connect and o then
         local source=selected[name]
+        if not source or not located(source,name) then last="Select a nearby source output first.";show(name,id);return true end
         local ok,why=graph.connect(source,"out",id,"input");if ok then save() end
         last=ok and "Connected. Step or run to propagate." or tostring(why)
     elseif fields.disconnect and o then local ok,why=graph.disconnect(id,"input");if ok then save() end;last=ok and "Disconnected." or tostring(why) end
@@ -195,9 +197,35 @@ mt.register_on_joinplayer(function(player)
     started=true;local name=player:get_player_name()
     mt.after(8,function()
         if not player_ok(name) then return end
-        report("FABRIC",fabric.selftest())
-        report("ASSEMBLY",assembly.selftest())
-        mt.chat_send_player(name,"Integrated lab: /lab opens the workspace. Build example or add blocks; right-click to connect and inspect.")
+        local ok,results=pcall(fabric.selftest)
+        report("FABRIC",ok and results or {selftest_exception=false})
+        local good,ar=pcall(assembly.selftest)
+        report("ASSEMBLY",good and ar or {selftest_exception=false})
+        -- Real engine integration: check JSON roundtrip using the same serializer as save.
+        local sample=fabric.new(reg)
+        sample.add("a","source");sample.add("m","memory");sample.connect("a","out","m","input")
+        sample.step();sample.step()
+        local encoded=mt.write_json(sample.snapshot())
+        local roundtrip=fabric.new(reg)
+        local decoded=encoded and mt.parse_json(encoded)
+        local restored=decoded and roundtrip.restore(decoded)
+        report("FABRIC_JSON",{roundtrip=restored==true and roundtrip.snapshot().nodes.m.outputs.out==2})
+        -- Start the actual interactive demo only for an empty workspace. Never replace user nodes.
+        if ready and not next(graph.snapshot().nodes) then
+            local player=mt.get_player_by_name(name)
+            last=demo(player)
+            local snapshot=graph.snapshot()
+            if #snapshot.links==2 then
+                local a,b,c=step(),step(),step()
+                local output
+                for _,n in pairs(graph.snapshot().nodes) do if n.kind=="memory" then output=n.outputs.out end end
+                report("FABRIC_WORLD",{demo_placed=a==true and b==true and c==true,propagation=output==6})
+                last="Example created and stepped: memory = 6. Explore the colored blocks or open /lab."
+            else log("FABRIC_WORLD","auto_summary",{status="INCOMPLETE",reason="demo placement incomplete"}) end
+        else
+            log("FABRIC_WORLD","workspace_existing",{ready=ready,tick=graph.snapshot().tick})
+        end
+        mt.chat_send_player(name,"Integrated lab: /lab opens the workspace. Right-click colored blocks to connect and inspect.")
     end)
 end)
 mt.register_on_shutdown(function() running=false;save();log("FABRIC","shutdown",{tick=graph.snapshot().tick,manual_formspec=confirmed and "CONFIRMED" or "PENDING"}) end)
