@@ -32,3 +32,6 @@ See the [user experience contract](docs/UX_CONTRACT.md) and [setup tools guide](
 
 ## S01-002: automatic-first testing
 Boot the same S01 world, let tests run, confirm the actual formspec, exit and send the log. See [instructions](docs/TEST_S01.md), [automatic test policy](docs/AUTOMATIC_TESTING.md) and [prior evidence](docs/evidence/S01-001.md). The new suite is not yet runtime-validated.
+
+## Independent development
+See [preflight](docs/PREFLIGHT.md) for the developer-side log analyser and isolated S02 descriptor prototype. These do not modify or replace the current S01-002 test game. No extra action is required from the tester.
