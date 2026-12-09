@@ -53,3 +53,9 @@ The game is an inhabitable spatial operating shell and application-construction 
 
 ## LAB-008 cumulative candidate
 [One playtest](docs/TEST_LAB_008.md) combines LAB-006, [typed application panels](docs/BUILD_007.md) and [bounded packet execution](docs/BUILD_008.md). Development architecture is in [ARCHITECTURE_PATTERNS](docs/ARCHITECTURE_PATTERNS.md). Runtime validation pending; packet bench is session-local.
+
+## LAB-009 — Machines and a starter game
+[Player handbook](docs/PLAYER_HANDBOOK.md) · [Consolidated playtest](docs/TEST_LAB_009.md) · [Future vision](docs/VISION.md). The cumulative candidate adds a persistent machine workshop with rover, mech and crane templates, composition of named anchors, import from Entity constructor, in-world kinematic instances and controls, a starter inventory, five craftable construction nodes, four reusable items, nine recipes and a friendly survey companion. Open /guide or /machines. Native work requires no host. Full physics, broader world generation and engine validation are pending. Preserve existing worlds and all earlier spatial OS functionality.
+
+## Vision for the future
+An inhabitable, extensible spatial OS where you can design applications, construct and operate bodies, connect computation to sensors and actuators, and document and reproduce experiments inside the world. See [VISION.md](docs/VISION.md).

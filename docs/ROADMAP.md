@@ -47,3 +47,6 @@ LAB-004–006 are successive candidate builds; the user may validate all with on
 
 ## LAB-008 packet semantics
 Separate synchronous signals from discrete packets and asynchronous jobs. [Packet bench](BUILD_008.md) implements bounded reservation/commit/cancel/provenance and backpressure locally. Next promote its contracts into durable, versioned packet resources with explicit recovery, then connect physical views and external workers. Neither the temporary bench nor the scalar panel renderer is the final universal interface.
+
+## LAB-009: playability and machines
+[Player handbook](PLAYER_HANDBOOK.md), [test plan](TEST_LAB_009.md), [future vision](VISION.md). First saved machine design/deployment path, kinematic rooted-tree multi-joint control and composition; starter inventory, crafting, construction blocks and companion. Keep this a general spatial OS, not a vehicle-only project. Next prioritize in-world authoring and measured dynamics, oriented frames, safe ride/docking, richer game materials and world content, durable resource/packet links and native/external process integration. Do not treat the first kinematic backend as a physics solver.
