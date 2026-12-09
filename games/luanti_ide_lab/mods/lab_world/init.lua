@@ -36,9 +36,13 @@ for name,s in pairs(specs) do
     mt.register_node("lab_world:"..name,{description=s[1],tiles={texture(s[2])},groups={cracky=1,oddly_breakable_by_hand=1},light_source=s[3]})
 end
 -- This game does not depend on the default game or its hand/tools.
-if not mt.registered_items[""] or not mt.registered_items[""].tool_capabilities then
-    mt.register_item(":",{type="none",wield_image="[fill:16x16:#D0B38C",wield_scale={x=1,y=1,z=2.5},tool_capabilities={full_punch_interval=1,max_drop_level=0,groupcaps={oddly_breakable_by_hand={times={[1]=.4,[2]=.25,[3]=.1},uses=0,maxlevel=1},cracky={times={[1]=.8,[2]=.5,[3]=.3},uses=0,maxlevel=1}},damage_groups={fleshy=1}}})
-end
+local hand={type="none",wield_image="[fill:16x16:#D0B38C",wield_scale={x=1,y=1,z=2.5},tool_capabilities={full_punch_interval=1,max_drop_level=0,groupcaps={oddly_breakable_by_hand={times={[1]=.4,[2]=.25,[3]=.1},uses=0,maxlevel=1},cracky={times={[1]=.8,[2]=.5,[3]=.3},uses=0,maxlevel=1}},damage_groups={fleshy=1}}}
+if mt.registered_items[""] then
+    local caps=mt.registered_items[""].tool_capabilities
+    if not caps or not caps.groupcaps or not caps.groupcaps.oddly_breakable_by_hand then
+        mt.override_item("",{tool_capabilities=hand.tool_capabilities})
+    end
+else mt.register_item(":",hand) end
 local function use(fn)
     return function(stack,user)
         if user and user:is_player() and allowed(user:get_player_name()) then fn(user:get_player_name(),user) end
@@ -163,7 +167,9 @@ mt.register_on_mods_loaded(function()
         local width=#r.recipe[1];local grid={}
         for _,row in ipairs(r.recipe) do for _,name in ipairs(row) do grid[#grid+1]=ItemStack(name) end end
         local result=mt.get_craft_result({method="normal",width=width,items=grid})
-        if not result or result.item:to_string()~=ItemStack(r.output):to_string() then tests.recipes=false end
+        local pass=result and result.item and result.item:to_string()==ItemStack(r.output):to_string()
+        if not pass then tests.recipes=false end
+        log("recipe_check",{output=r.output,status=pass and "PASS" or "FAIL"})
     end
     local p,n=0,0;for k,v in pairs(tests) do n=n+1;if v then p=p+1 end;log("auto_check",{id=k,status=v and "PASS" or "FAIL"}) end
     log("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})

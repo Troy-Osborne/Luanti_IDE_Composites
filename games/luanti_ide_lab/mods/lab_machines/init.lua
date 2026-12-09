@@ -39,6 +39,11 @@ local function restore(v)
     return clean
 end
 local raw=storage:get_string("machines")
+local prior_digest=storage:get_string("shutdown_digest")
+local prior_session=storage:get_string("shutdown_session")
+if raw~="" and prior_digest~="" and prior_session~="" and prior_session~=session and mt.sha1 then
+    log("restart_digest",{status=mt.sha1(raw)==prior_digest and "PASS" or "FAIL",previous_session=prior_session})
+end
 if raw~="" then
     local ok,v=pcall(mt.parse_json,raw)
     local clean=ok and restore(v)
@@ -214,7 +219,7 @@ show=function(name,design,id,message)
         "dropdown[0.4,4.5;3.2,0.8;preset;rover,mech,crane;1]button[3.8,4.5;3.6,0.8;new;New design]"..
         "field[7.7,4.5;5.3,0.8;draft;Constructor draft key;project-p1]button[13.3,4.5;3.3,0.8;import;Import draft]"..
         "field[0.4,5.65;2.4,0.8;design;Design ID;"..esc(design or "").."]field[3,5.65;2.4,0.8;addon;Addon design;]field[5.6,5.65;3.2,0.8;parent;Parent part;core]"..
-        "field[9,5.65;2.4,0.8;anchor;Anchor;top]field[11.6,5.65;2.4,0.8;child_anchor;Addon anchor;bottom]field[14.2,5.65;2.4,0.8;prefix;Prefix;addon]"..
+        "field[9,5.65;2.4,0.8;anchor;Anchor;rear_mount]field[11.6,5.65;2.4,0.8;child_anchor;Addon anchor;bottom]field[14.2,5.65;2.4,0.8;prefix;Prefix;addon]"..
         "button[0.4,6.55;3.6,0.8;select;Select IDs]button[4.2,6.55;4.4,0.8;compose;Compose new design]button[8.8,6.55;3.5,0.8;deploy;Deploy ahead]"..
         "field[0.4,7.75;2.7,0.8;machine;Machine ID;"..esc(id or "").."]button[3.3,7.75;2.3,0.8;forward;Forward]button[5.8,7.75;2.3,0.8;back;Back]"..
         "button[8.3,7.75;2.3,0.8;left;Turn left]button[10.8,7.75;2.3,0.8;right;Turn right]button[13.3,7.75;3.3,0.8;pack;Pack machine]"..
@@ -277,7 +282,7 @@ mt.register_globalstep(function(dt)
     for id,m in pairs(db.machines) do
         if ready and vector.distance(player:get_pos(),m.position)<=24 then
             if not views[id] then
-                local p=pose(m);if p and clear_space(player:get_player_name(),p,id) then project(id) end
+                local p=pose(m);if p and clear_space(player:get_player_name(),p,id) then if project(id) then log("projection_restored",{id=id}) end end
             else
                 local missing=false;for _,o in pairs(views[id]) do if not o:get_pos() then missing=true;break end end
                 if missing then project(id) end
@@ -295,3 +300,48 @@ mt.register_on_mods_loaded(function()
     log("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
 end)
 log("boot",{ready=ready,restored=raw~="" and ready,designs=count(db.designs),machines=count(db.machines)})
+
+
+-- Disposable actual-engine smoke: no fixture is written to mod storage.
+local started=false
+mt.register_on_joinplayer(function(player)
+    if started or not mt.is_singleplayer() then return end
+    started=true;local name=player:get_player_name()
+    mt.after(14,function()
+        if not allowed(name) or not ready then return end
+        local p=mt.get_player_by_name(name):get_pos();local b=model.preset("rover")
+        local design,id="fixture_design","fixture_machine"
+        local test={design=design,yaw=0,controls={},revision=0}
+        local old=db;local picked
+        for _,d in ipairs({{8,0},{-8,0},{0,8},{0,-8},{10,0},{0,10}}) do
+            local q={x=p.x+d[1],y=p.y+.8,z=p.z+d[2]}
+            local q2={x=q.x,y=q.y,z=q.z+.5}
+            if clear_space(name,model.pose(b,q,0,{})) and clear_space(name,model.pose(b,q2,0,{})) then picked=q;break end
+        end
+        if not picked then log("engine_projection",{status="INCOMPLETE",reason="no_clear_fixture_space"});return end
+        local previous=storage:get_string("machines")
+        local placed,moved=false,false
+        local ok,why=pcall(function()
+            db=copy(old);db.designs[design]={title="Temporary test",blueprint=b}
+            test.position=picked;db.machines[id]=test
+            placed=project(id)==true and count(views[id] or {})==6
+            if placed then
+                test.position={x=picked.x,y=picked.y,z=picked.z+.5}
+                moved=project(id)==true
+                local obj=views[id] and views[id].core;local actual=obj and obj:get_pos()
+                moved=moved and actual~=nil and vector.distance(actual,test.position)<.05
+            end
+        end)
+        local cleanup=pcall(clear_view,id);db=old
+        local untouched=storage:get_string("machines")==previous
+        log("engine_projection",{status=ok and placed and moved and cleanup and untouched and "PASS" or "FAIL",
+            placed=placed,moved=moved,cleanup=cleanup,storage_untouched=untouched,reason=not ok and tostring(why):sub(1,200) or nil})
+    end)
+end)
+mt.register_on_shutdown(function()
+    local s=storage:get_string("machines")
+    if ready and s~="" and mt.sha1 then
+        storage:set_string("shutdown_digest",mt.sha1(s));storage:set_string("shutdown_session",session)
+    end
+    log("shutdown",{designs=count(db.designs),machines=count(db.machines),ready=ready})
+end)

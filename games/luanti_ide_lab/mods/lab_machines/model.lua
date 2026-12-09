@@ -18,6 +18,7 @@ function M.validate(b)
     local joints=b.joints;if joints==nil then joints={} end
     local total=count(b.parts)
     if total>32 or type(joints)~='table' or #joints~=total-1 or count(joints)~=#joints then return nil,'deployment_requires_tree' end
+    for k in pairs(joints) do if type(k)~='number' or k%1~=0 or k<1 or k>#joints then return nil,'invalid_joint_list' end end
     local out={version=1,core=b.core,parts={},joints={}}
     for k,p in pairs(b.parts) do
         if not id(k) or type(p)~='table' or not vec(p.position,16) or type(p.anchors)~='table' or count(p.anchors)>32 then return nil,'invalid_part' end
@@ -44,7 +45,7 @@ function M.preset(kind)
     local function P(k,x,y,z,sx,sy,sz,r) b.parts[k]=part(x,y,z,sx,sy,sz,r) end
     local function J(a,c,k,aa,ca) b.joints[#b.joints+1]={id=c,kind=k,a=a,b=c,anchor_a=aa or 'center',anchor_b=ca or 'center'} end
     if kind=='rover' then
-        P('core',0,0,0,1.5,.6,2,'frame');P('cab',0,.7,.25,1,.8,.9,'cab');J('core','cab','fixed')
+        P('core',0,0,0,1.5,.6,2,'frame');b.parts.core.anchors.rear_mount=V(0,.3,-1);P('cab',0,.7,.25,1,.8,.9,'cab');J('core','cab','fixed')
         for _,x in ipairs({-1,1}) do for _,z in ipairs({-1,1}) do local k='wheel'..(x<0 and 'L' or 'R')..(z<0 and 'B' or 'F');P(k,x*.95,-.25,z*.7,.5,.8,.8,'wheel');J('core',k,'fixed') end end
     elseif kind=='mech' then
         P('core',0,0,0,1.4,1.5,.9,'armor');P('head',0,1.1,0,.75,.65,.75,'cab');J('core','head','fixed')
@@ -92,9 +93,10 @@ end
 function M.selftest()
     local r={};local a=M.preset('rover');local b=M.preset('crane');local c=M.preset('mech')
     r.presets=a~=nil and b~=nil and c~=nil
-    local d=M.compose(a,b,'core','top','bottom','crane');r.compose=d~=nil and count(d.parts)==10
+    local d=M.compose(a,b,'core','rear_mount','bottom','crane');r.compose=d~=nil and count(d.parts)==10
     r.immutable=count(a.parts)==6 and count(b.parts)==4
-    r.duplicate=not M.compose(d,b,'core','top','bottom','crane')
+    r.mount=d and math.abs(d.parts.crane_core.position.z+1)<1e-8 and math.abs(d.parts.crane_core.position.y-.55)<1e-8
+    r.duplicate=not M.compose(d,b,'core','rear_mount','bottom','crane')
     local p=M.pose(b,V(0,0,0),0,{turret=1,extension=1});r.multijoint=p and math.abs(p.extension.position.x)<1e-8 and math.abs(p.extension.position.z-3.2)<1e-8
     local q=M.pose(b,V(10,2,3),math.pi/2,{});r.root=q and math.abs(q.extension.position.x-10)<1e-8 and math.abs(q.extension.position.z-5.2)<1e-8
     r.bounds=not M.pose(b,V(0,0,0),0,{turret=2})
