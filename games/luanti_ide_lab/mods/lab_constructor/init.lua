@@ -124,3 +124,10 @@ mt.register_on_mods_loaded(function()
     log("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
 end)
 log("boot",{ready=ready,restored=raw~="" and ready})
+
+
+-- Export a copy of an existing draft; never allocate on read.
+lab_constructor={export_draft=function(key)
+    if not ready or type(key)~="string" or not drafts[key] then return nil end
+    return drafts[key].snapshot().blueprint
+end}
