@@ -1,0 +1,2 @@
+# Enable the optional loopback controller mailbox. Also grant lab_embodiment in secure.http_mods.
+lab_embodiment.external (Enable external composite controllers) bool false

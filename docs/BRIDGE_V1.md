@@ -15,3 +15,7 @@ The bridge is optional: local capabilities are registered and executed within Lu
 
 ## LAB-005 extension
 Capability catalog entries now declare mode read or effect; effect is the default for unclassified trusted registered functions. POST /v1/read uses the same request/response format as /v1/invoke but rejects capabilities not declared read-only with 403. The game binding monitor uses this route. The declaration must truthfully describe handler semantics; it is not a sandbox for arbitrary trusted code. All routes retain bearer authentication. No automatic effect retries.
+
+## Embodiment mailbox
+
+The opt-in LAB-010 mailbox carries observations, action replies, and reviewable body and controller proposals for deployed composites. It uses its own application credential alongside the existing game token. See the [setup and wire contract](EMBODIMENT.md#connect-an-external-application).

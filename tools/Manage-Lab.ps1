@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $source = Join-Path $repo 'games\luanti_ide_lab'
 $gameId = 'luanti_ide_lab'
-$build = 'LAB-009'
+$build = 'LAB-010'
 $logDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'LuantiIDE\setup-logs'
 [void][IO.Directory]::CreateDirectory($logDir)
 $prior = Get-ChildItem -LiteralPath $logDir -Filter '*.jsonl' -File |
@@ -128,7 +128,30 @@ try {
     if ($Mode -in @('Repair','Diagnose')) { Explain-Prior }
 
     Set-Phase 'SOURCE'
-    foreach ($required in @('game.conf','minetest.conf','mods\lab_foundation\mod.conf','mods\lab_foundation\init.lua','mods\lab_objects\mod.conf','mods\lab_objects\init.lua','mods\lab_interfaces\mod.conf','mods\lab_interfaces\init.lua','mods\lab_interfaces\descriptor.lua','mods\lab_interfaces\interface.lua','mods\lab_fabric\mod.conf','mods\lab_fabric\init.lua','mods\lab_fabric\fabric.lua','mods\lab_fabric\assembly.lua','mods\luanti_ide\init.lua','mods\luanti_ide\local_registry.lua','mods\lab_desktop\mod.conf','mods\lab_desktop\model.lua','mods\lab_desktop\init.lua','mods\lab_bindings\mod.conf','mods\lab_bindings\model.lua','mods\lab_bindings\init.lua','mods\lab_constructor\mod.conf','mods\lab_constructor\model.lua','mods\lab_constructor\init.lua','mods\lab_panels\mod.conf','mods\lab_panels\model.lua','mods\lab_panels\init.lua','mods\lab_packets\mod.conf','mods\lab_packets\model.lua','mods\lab_packets\init.lua','mods\lab_machines\mod.conf','mods\lab_machines\model.lua','mods\lab_machines\init.lua','mods\lab_world\mod.conf','mods\lab_world\init.lua','mods\lab_world\guide.lua')) {
+    $requiredFiles = @(
+        'game.conf', 'minetest.conf',
+        'mods\lab_foundation\mod.conf', 'mods\lab_foundation\init.lua',
+        'mods\lab_objects\mod.conf', 'mods\lab_objects\init.lua',
+        'mods\lab_interfaces\mod.conf', 'mods\lab_interfaces\init.lua', 'mods\lab_interfaces\descriptor.lua',
+        'mods\lab_interfaces\interface.lua',
+        'mods\lab_fabric\mod.conf', 'mods\lab_fabric\init.lua', 'mods\lab_fabric\fabric.lua',
+        'mods\lab_fabric\assembly.lua',
+        'mods\luanti_ide\init.lua', 'mods\luanti_ide\local_registry.lua', 'mods\luanti_ide\mod.conf',
+        'mods\luanti_ide\settingtypes.txt',
+        'mods\lab_desktop\mod.conf', 'mods\lab_desktop\model.lua', 'mods\lab_desktop\init.lua',
+        'mods\lab_bindings\mod.conf', 'mods\lab_bindings\model.lua', 'mods\lab_bindings\init.lua',
+        'mods\lab_constructor\mod.conf', 'mods\lab_constructor\model.lua', 'mods\lab_constructor\init.lua',
+        'mods\lab_panels\mod.conf', 'mods\lab_panels\model.lua', 'mods\lab_panels\init.lua',
+        'mods\lab_packets\mod.conf', 'mods\lab_packets\model.lua', 'mods\lab_packets\init.lua',
+        'mods\lab_machines\mod.conf', 'mods\lab_machines\init.lua', 'mods\lab_machines\model.lua',
+        'mods\lab_world\mod.conf', 'mods\lab_world\init.lua', 'mods\lab_world\guide.lua',
+        'mods\lab_embodiment\mod.conf', 'mods\lab_embodiment\init.lua', 'mods\lab_embodiment\settingtypes.txt',
+        'mods\lab_embodiment\values.lua', 'mods\lab_embodiment\rig.lua', 'mods\lab_embodiment\body.lua',
+        'mods\lab_embodiment\vm.lua', 'mods\lab_embodiment\snn.lua', 'mods\lab_embodiment\world.lua',
+        'mods\lab_embodiment\examples.lua', 'mods\lab_embodiment\checks.lua', 'mods\lab_embodiment\ui.lua',
+        'mods\lab_embodiment\render.lua', 'mods\lab_embodiment\transport.lua'
+    )
+    foreach ($required in $requiredFiles) {
         if (-not (Test-Path -LiteralPath (Join-Path $source $required) -PathType Leaf)) {
             throw "Missing source game file: $required"
         }
@@ -244,7 +267,7 @@ try {
     }
     Write-Event 'success' 'Installed and verified against source file inventory and SHA-256 hashes.'
     Write-Host 'Success. Open Luanti and select Luanti IDE Lab.'
-    Write-Host 'For this build, follow docs\TEST_LAB_009.md.'
+    Write-Host 'Open /bodies for the composite demo. See docs\EMBODIMENT.md.'
     exit 0
 } catch {
     $message = $_.Exception.Message

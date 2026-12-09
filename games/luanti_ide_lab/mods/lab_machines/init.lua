@@ -70,27 +70,31 @@ local function add_design(b,title)
     log("design_created",{id=k,parts=count(clean.parts)});return k
 end
 local function pose(m)
-    return model.pose(db.designs[m.design].blueprint,m.position,m.yaw,m.controls)
+    return model.pose_validated(db.designs[m.design].blueprint,m.position,m.yaw,m.controls)
 end
-local function box(p)
-    local c,s=math.abs(math.cos(p.yaw)),math.abs(math.sin(p.yaw))
-    local hx=(p.size.x*c+p.size.z*s)/2
-    local hz=(p.size.x*s+p.size.z*c)/2
-    return {min={x=p.position.x-hx,y=p.position.y-p.size.y/2,z=p.position.z-hz},
-            max={x=p.position.x+hx,y=p.position.y+p.size.y/2,z=p.position.z+hz}}
-end
+local box, overlaps = model.bounds, model.overlaps
 local function envelope(poses)
     local a={min={x=math.huge,y=math.huge,z=math.huge},max={x=-math.huge,y=-math.huge,z=-math.huge}}
     for _,p in pairs(poses) do local b=box(p);for _,k in ipairs({"x","y","z"}) do a.min[k]=math.min(a.min[k],b.min[k]);a.max[k]=math.max(a.max[k],b.max[k]) end end
     return a
 end
-local function overlaps(a,b)
-    for _,k in ipairs({"x","y","z"}) do if a.max[k]<=b.min[k] or b.max[k]<=a.min[k] then return false end end
-    return true
+local deploy_body, body_overlap
+local function workshop_overlap(boxes)
+    for _, m in pairs(db.machines) do
+        local p = pose(m)
+        if p then
+            local area = envelope(p)
+            for _, candidate in pairs(boxes) do
+                if overlaps(area, candidate) then return true end
+            end
+        end
+    end
+    return false
 end
 local function clear_space(name,poses,exclude)
     if not poses then return nil,"invalid_pose" end
     local a=envelope(poses)
+    if body_overlap and body_overlap(a) then return nil,"another_composite" end
     for k,m in pairs(db.machines) do if k~=exclude then
         local p=pose(m);if p and overlaps(a,envelope(p)) then return nil,"another_machine" end
     end end
@@ -200,7 +204,7 @@ local function lines()
     for k,m in pairs(db.machines) do a[#a+1]=k.." | "..m.design.." @ "..mt.pos_to_string(vector.round(m.position)) end
     table.sort(a);return table.concat(a,"\n")
 end
-show=function(name,design,id,message)
+show=function(name,design,id,message,project_id)
     if not allowed(name) then return end
     design=db.designs[design] and design or first(db.designs)
     id=db.machines[id] and id or first(db.machines)
@@ -212,7 +216,7 @@ show=function(name,design,id,message)
         end;table.sort(details)
     end
     if m then for _,j in ipairs(db.designs[m.design].blueprint.joints) do if j.kind~="fixed" then details[#details+1]="Joint "..j.id.." ("..j.kind.."): "..tostring(m.controls[j.id] or 0) end end end
-    local form="lab_machines:"..session..":"..(seq+1);log("form_open",{});forms[name]={form=form,design=design,id=id,revision=m and m.revision}
+    local form="lab_machines:"..session..":"..(seq+1);log("form_open",{});forms[name]={form=form,design=design,id=id,revision=m and m.revision,project=project_id}
     local fs="formspec_version[4]size[17,12.8]label[0.4,0.35;Machine workshop | Create - Compose - Deploy - Operate]"..
         "textarea[0.4,1;7.8,3.2;;Saved designs and machines;"..esc(lines()).."]"..
         "textarea[8.5,1;8.1,3.2;;Parts / anchors / live joints;"..esc(table.concat(details,"\n")).."]"..
@@ -221,6 +225,7 @@ show=function(name,design,id,message)
         "field[0.4,5.65;2.4,0.8;design;Design ID;"..esc(design or "").."]field[3,5.65;2.4,0.8;addon;Addon design;]field[5.6,5.65;3.2,0.8;parent;Parent part;core]"..
         "field[9,5.65;2.4,0.8;anchor;Anchor;rear_mount]field[11.6,5.65;2.4,0.8;child_anchor;Addon anchor;bottom]field[14.2,5.65;2.4,0.8;prefix;Prefix;addon]"..
         "button[0.4,6.55;3.6,0.8;select;Select IDs]button[4.2,6.55;4.4,0.8;compose;Compose new design]button[8.8,6.55;3.5,0.8;deploy;Deploy ahead]"..
+        (deploy_body and "button[12.5,6.55;4.1,0.8;embody;Deploy for controller]" or "")..
         "field[0.4,7.75;2.7,0.8;machine;Machine ID;"..esc(id or "").."]button[3.3,7.75;2.3,0.8;forward;Forward]button[5.8,7.75;2.3,0.8;back;Back]"..
         "button[8.3,7.75;2.3,0.8;left;Turn left]button[10.8,7.75;2.3,0.8;right;Turn right]button[13.3,7.75;3.3,0.8;pack;Pack machine]"..
         "field[0.4,8.85;4.7,0.8;joint;Moving joint ID;turret]field[5.3,8.85;3.6,0.8;amount;Motion -1 to 1;0.5]button[9.1,8.85;3.5,0.8;actuate;Move joint]"..
@@ -228,7 +233,21 @@ show=function(name,design,id,message)
         "button[0.4,11.65;3,0.8;confirm;Confirm UI]button[3.6,11.65;3,0.8;desktop;Desktop]button_exit[13.6,11.65;3,0.8;close;Close]"
     mt.show_formspec(name,form,fs)
 end
-lab_machines={open=function(name) show(name);return true end}
+lab_machines = {
+    open = function(name, context)
+        show(name, nil, nil, nil, context and context.project)
+        return true
+    end,
+    design = function(id)
+        local design = db.designs[id]
+        return design and copy(design)
+    end,
+    overlaps = workshop_overlap,
+    register_embodiment = function(deployer, overlap)
+        assert(not deploy_body and type(deployer) == "function" and type(overlap) == "function")
+        deploy_body, body_overlap = deployer, overlap
+    end,
+}
 lab_desktop.register("machines","Machine workshop","Design, compose, deploy and operate persistent kinematic machines.",lab_machines.open)
 mt.register_chatcommand("machines",{description="Open the machine workshop",func=function(name) if not allowed(name) then return false,"Local singleplayer only." end;show(name);return true end})
 mt.register_on_player_receive_fields(function(player,form,f)
@@ -259,6 +278,13 @@ mt.register_on_player_receive_fields(function(player,form,f)
             if combined then k,why=add_design(combined,"Composite "..f.design.." + "..f.addon) end
             design=k or design;message=k and ("New composite "..k.."; originals retained.") or why
         end
+    elseif f.embody and deploy_body then
+        if db.designs[f.design] then
+            mt.close_formspec(name,form)
+            deploy_body(name,{design=f.design,project=a.project})
+            return true
+        end
+        message="Enter a saved design ID."
     elseif f.deploy then
         local k,why=deploy(name,f.design);id=k or id;design=db.designs[f.design] and f.design or design;message=why
     elseif f.pack then
@@ -271,7 +297,7 @@ mt.register_on_player_receive_fields(function(player,form,f)
         if f.machine~=id then message="Press Select IDs before operating."
         else local ok,why=operate(name,id,a.revision,action,f.joint,tonumber(f.amount));message=ok and "Motion applied." or why end
     end
-    show(name,design,id,message);return true
+    show(name,design,id,message,a.project);return true
 end)
 local elapsed=0
 mt.register_globalstep(function(dt)

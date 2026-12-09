@@ -56,12 +56,13 @@ local function preview(name,b,amount,animated)
     log("preview_created",{parts=#list,kinematic=animated==true})
     return true
 end
-local function show(name,key,message)
+local deploy_composite
+local function show(name,key,message,project)
     if not allowed(name) then return end
     local a=get(key);local s=a.snapshot();local b=s.blueprint;local lines={}
     for k,p in pairs(b.parts) do lines[#lines+1]=k.." @ "..mt.pos_to_string(p.position) end;table.sort(lines)
     for _,j in ipairs(b.joints) do lines[#lines+1]=j.id.." "..j.kind..": "..j.a.."."..j.anchor_a.." -> "..j.b.."."..j.anchor_b end
-    local form="lab_constructor:"..session..":"..(seq+1);log("form_open",{key=key,revision=s.revision});forms[name]={form=form,key=key,revision=s.revision}
+    local form="lab_constructor:"..session..":"..(seq+1);log("form_open",{key=key,revision=s.revision});forms[name]={form=form,key=key,revision=s.revision,project=project}
     local fs="formspec_version[4]size[16,12]label[0.4,0.35;Entity constructor | "..esc(key).." | revision "..s.revision.."]"..
         "textarea[0.4,1;7.3,4.3;;Parts and joints;"..esc(table.concat(lines,"\n")).."]"..
         "label[8,1;Part / attachment editor]field[8,1.85;3.5,0.8;part;Part ID;arm]field[11.8,1.85;3.7,0.8;anchor;Anchor ID;custom]"..
@@ -75,10 +76,11 @@ local function show(name,key,message)
         "button[0.4,8.15;3.1,0.8;example;Load example]button[3.7,8.15;2.8,0.8;compile;Compile]button[6.7,8.15;3.2,0.8;preview;Show draft]"..
         "field[10.1,8.15;2.3,0.8;amount;Motion -1..1;0.5]button[12.6,8.15;2.9,0.8;pose;Show pose]"..
         "textarea[0.4,9.2;15.1,1.15;;Guidance;"..esc(message or "Add parts and connect anchors. A draft can be disconnected; compile checks topology. Preview cubes are temporary; pose is a limited kinematic model, not physics.").."]"..
-        "button[0.4,10.8;3,0.8;clear;Clear preview]button[3.7,10.8;3,0.8;confirm;Confirm UI]button[7,10.8;3,0.8;desktop;Desktop]button_exit[12.4,10.8;3.1,0.8;close;Close]"
+        "button[0.4,10.8;3,0.8;clear;Clear preview]button[3.7,10.8;3,0.8;confirm;Confirm UI]button[6.9,10.8;1.9,0.8;desktop;Desktop]"..
+        (deploy_composite and "button[9,10.8;3.15,0.8;deploy;Deploy body]" or "").."button_exit[12.4,10.8;3.1,0.8;close;Close]"
     mt.show_formspec(name,form,fs)
 end
-lab_desktop.register("constructor","Entity constructor","Create parts and arbitrary named anchors, connect joints, validate and preview an assembly.",function(name,c) show(name,c.station or ("project-"..(c.project or "default")));return true end)
+lab_desktop.register("constructor","Entity constructor","Create parts and arbitrary named anchors, connect joints, validate and preview an assembly.",function(name,c) show(name,c.station or ("project-"..(c.project or "default")),nil,c.project or "default");return true end)
 mt.register_on_player_receive_fields(function(player,form,f)
     if form:sub(1,16)~="lab_constructor:" then return false end
     local name=player:get_player_name();local s=forms[name];if not s or s.form~=form or not allowed(name) then return true end
@@ -86,7 +88,13 @@ mt.register_on_player_receive_fields(function(player,form,f)
     if f.desktop then forms[name]=nil;mt.close_formspec(name,form);lab_desktop.open(name);return true end
     local a=get(s.key);local expected=s.revision;local message;local ok,why
     local p={x=tonumber(f.x),y=tonumber(f.y),z=tonumber(f.z)}
-    if f.confirm then log("manual_ui_confirmed",{});message="Confirmed."
+    if f.deploy and deploy_composite and ready then
+        if a.snapshot().revision~=expected then show(name,s.key,"Draft changed. Review before deploying.",s.project);return true end
+        forms[name]=nil
+        mt.close_formspec(name,form)
+        deploy_composite(name,{project=s.project,draft_key=s.key,revision=expected})
+        return true
+    elseif f.confirm then log("manual_ui_confirmed",{});message="Confirmed."
     elseif f.clear then clear(name);message="Preview cleared."
     elseif f.preview or f.pose then
         ok,why=preview(name,a.snapshot().blueprint,tonumber(f.amount),f.pose~=nil)
@@ -108,7 +116,7 @@ mt.register_on_player_receive_fields(function(player,form,f)
         if ok then message=save() and "Draft saved." or "Save failed; preserve the log.";log("draft_changed",{key=s.key,revision=a.snapshot().revision})
         else message="Rejected: "..tostring(why)..". No draft change applied." end
     end
-    show(name,s.key,message);return true
+    show(name,s.key,message,s.project);return true
 end)
 mt.register_on_leaveplayer(function(p) local n=p:get_player_name();clear(n);forms[n]=nil end)
 mt.register_on_shutdown(function() save();log("shutdown",{}) end)
@@ -125,9 +133,21 @@ mt.register_on_mods_loaded(function()
 end)
 log("boot",{ready=ready,restored=raw~="" and ready})
 
+-- Other local mods can deploy a copy of a saved draft without modifying it.
+local function snapshot(key)
+    if not ready then return nil, "draft_storage_unavailable" end
+    if type(key) ~= "string" or not drafts[key] then return nil, "unknown_draft" end
+    return drafts[key].snapshot()
+end
 
--- Export a copy of an existing draft; never allocate on read.
-lab_constructor={export_draft=function(key)
-    if not ready or type(key)~="string" or not drafts[key] then return nil end
-    return drafts[key].snapshot().blueprint
-end}
+lab_constructor = {
+    register_deployer = function(callback)
+        assert(type(callback) == "function" and not deploy_composite)
+        deploy_composite = callback
+    end,
+    snapshot = snapshot,
+    export_draft = function(key)
+        local draft = snapshot(key)
+        return draft and draft.blueprint
+    end,
+}

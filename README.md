@@ -19,7 +19,7 @@ See [design direction](docs/ENVIRONMENT.md), [roadmap](docs/ROADMAP.md), [bridge
 
 ## Status
 
-Early prototype mod, with an in-game workbench, local capability registration and optional authenticated host bridge. The custom game, general event fabric, descriptor-driven dynamic forms, external event ingress and compositor are future development; this is not yet a finished game.
+LAB-010 extends the machine workshop with independently controlled composite bodies. Deploy a saved design, run a bounded register program or spiking network in Luanti, or give a local external application access to the body's declared observation and action ports. An external application can propose new anatomy and controllers for in-game review. See the [composite controller guide](docs/EMBODIMENT.md) and enter `/bodies` to try the local demo.
 
 ## Current gated playtest
 Start with [S00-001 instructions](docs/TEST_S00.md) and the [test ladder](docs/TEST_LADDER.md). A minimal standalone game now lives in `games/luanti_ide_lab`. It runs without the optional earlier mod/host bridge. Runtime validation is pending; no subsequent layer is assumed working.

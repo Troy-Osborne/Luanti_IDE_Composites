@@ -137,7 +137,7 @@ mt.register_on_joinplayer(function(player)
     if not mt.is_singleplayer() then return end
     inventory(player)
     local name=player:get_player_name()
-    mt.after(13,function() if allowed(name) then mt.chat_send_player(name,"Welcome to LAB-009. /guide opens the handbook; /machines builds rovers, mechs and cranes. Inventory has crafting and app shortcuts.") end end)
+    mt.after(13,function() if allowed(name) then mt.chat_send_player(name,"Welcome to Luanti IDE Lab. /guide opens the handbook, /machines builds machines, and /bodies runs composite controllers.") end end)
 end)
 mt.register_on_player_receive_fields(function(player,form,f)
     local name=player:get_player_name()
@@ -160,7 +160,7 @@ mt.register_on_player_receive_fields(function(player,form,f)
 end)
 mt.register_on_leaveplayer(function(player) local n=player:get_player_name();forms[n]=nil;dismiss(n) end)
 mt.register_on_mods_loaded(function()
-    local tests={guide=#pages==10,items=true,recipes=true}
+    local tests={guide=#pages==11,items=true,recipes=true}
     for k in pairs(specs) do if not mt.registered_nodes["lab_world:"..k] then tests.items=false end end
     for k in pairs(items) do if not mt.registered_items["lab_world:"..k] then tests.items=false end end
     for _,r in ipairs(recipes) do

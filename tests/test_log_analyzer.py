@@ -36,6 +36,11 @@ class LogTests(unittest.TestCase):
         self.assertFalse(r['sessions'][0]['complete_log'])
         self.assertEqual(r['sessions'][0]['auto_checks']['x'], 'PENDING')
 
+    def test_lua_json_integral_sequence_numbers(self):
+        r = analyze([line(1.0, 'boot'), line(2.0, 'shutdown'), line(3.5, 'unrecognized')])
+        self.assertTrue(r['sessions'][0]['complete_log'])
+        self.assertEqual(r['malformed_event_lines'], [3])
+
     def test_shutdown_does_not_claim_ui(self):
         s = analyze([line(1, 'boot'), line(2, 'auto_shutdown', status='PASS'),
                      line(3, 'shutdown')])['sessions'][0]

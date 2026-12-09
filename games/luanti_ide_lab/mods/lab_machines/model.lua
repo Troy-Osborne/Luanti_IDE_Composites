@@ -21,10 +21,10 @@ function M.validate(b)
     for k in pairs(joints) do if type(k)~='number' or k%1~=0 or k<1 or k>#joints then return nil,'invalid_joint_list' end end
     local out={version=1,core=b.core,parts={},joints={}}
     for k,p in pairs(b.parts) do
-        if not id(k) or type(p)~='table' or not vec(p.position,16) or type(p.anchors)~='table' or count(p.anchors)>32 then return nil,'invalid_part' end
+        if not id(k) or type(p)~='table' or not vec(p.position,16) or (p.anchors~=nil and (type(p.anchors)~='table' or count(p.anchors)>32)) then return nil,'invalid_part' end
         local size=p.size or V(.75,.75,.75)
         if not vec(size,4) or math.min(size.x,size.y,size.z)<.1 then return nil,'invalid_size' end
-        local a={} for name,v in pairs(p.anchors) do if not id(name) or not vec(v,16) then return nil,'invalid_anchor' end;a[name]=V(v.x,v.y,v.z) end
+        local a={} for name,v in pairs(p.anchors or {}) do if not id(name) or not vec(v,16) then return nil,'invalid_anchor' end;a[name]=V(v.x,v.y,v.z) end
         out.parts[k]={position=V(p.position.x,p.position.y,p.position.z),size=V(size.x,size.y,size.z),role=roles[p.role] and p.role or 'frame',anchors=a}
     end
     local child,seen={},{}
@@ -70,9 +70,8 @@ function M.compose(base,addon,parent,anchor,child_anchor,prefix)
     b.joints[#b.joints+1]={id=prefix..'_mount',kind='fixed',a=parent,b=prefix..'_'..a.core,anchor_a=anchor,anchor_b=child_anchor}
     return M.validate(b)
 end
-function M.pose(b,origin,yaw,controls)
+function M.pose_validated(d,origin,yaw,controls)
     if not vec(origin,30000) or not n(yaw,math.pi*2) or type(controls)~='table' then return nil,'invalid_pose' end
-    local d,why=M.validate(b);if not d then return nil,why end
     local allowed={} for _,j in ipairs(d.joints) do if j.kind~='fixed' then allowed[j.id]=true end end
     for k,v in pairs(controls) do if not allowed[k] or not n(v,1) then return nil,'invalid_control' end end
     local out={[d.core]={position=copy(origin),yaw=yaw,size=d.parts[d.core].size,role=d.parts[d.core].role}}
@@ -90,6 +89,29 @@ function M.pose(b,origin,yaw,controls)
     end
     return out
 end
+function M.pose(b,origin,yaw,controls)
+    local d,why=M.validate(b)
+    if not d then return nil,why end
+    return M.pose_validated(d,origin,yaw,controls)
+end
+
+function M.bounds(p)
+    local c,s=math.abs(math.cos(p.yaw)),math.abs(math.sin(p.yaw))
+    local hx=(p.size.x*c+p.size.z*s)/2
+    local hz=(p.size.x*s+p.size.z*c)/2
+    return {
+        min=V(p.position.x-hx,p.position.y-p.size.y/2,p.position.z-hz),
+        max=V(p.position.x+hx,p.position.y+p.size.y/2,p.position.z+hz),
+    }
+end
+
+function M.overlaps(a,b)
+    for _,axis in ipairs({"x","y","z"}) do
+        if a.max[axis]<=b.min[axis] or b.max[axis]<=a.min[axis] then return false end
+    end
+    return true
+end
+
 function M.selftest()
     local r={};local a=M.preset('rover');local b=M.preset('crane');local c=M.preset('mech')
     r.presets=a~=nil and b~=nil and c~=nil

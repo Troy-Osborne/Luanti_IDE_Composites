@@ -27,8 +27,12 @@ def analyze(lines):
             if not isinstance(event, dict):
                 raise ValueError('event is not an object')
             build, session, seq = (event[k] for k in ('build', 'session', 'seq'))
-            if not isinstance(build, str) or not isinstance(session, str) or type(seq) is not int or seq < 1:
+            # Some Lua JSON writers encode integral counters as 1.0.
+            if not isinstance(build, str) or not isinstance(session, str) or (
+                type(seq) not in (int, float) or seq < 1 or (type(seq) is float and not seq.is_integer())
+            ):
                 raise ValueError('invalid identity or sequence')
+            seq = int(seq)
             if not isinstance(event.get('event'), str):
                 raise ValueError('missing event type')
         except (ValueError, KeyError, TypeError):
