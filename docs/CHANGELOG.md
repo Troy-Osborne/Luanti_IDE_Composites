@@ -19,3 +19,6 @@ Standalone assertions, simulated trials, actual engine checks and human usabilit
 
 ## LAB-016
 Four new kinematic showcase recipes, ID-free fleet gallery and a fix for field-only machine form events. [Playtest](TEST_LAB_016.md). 17/17 standalone machine assertions passed; engine validation pending.
+
+## LAB-017 — Mobile headquarters
+Three-body formation deployment, landship contextual mission board, bounded local scout dispatch and observed result reports. [Playtest](TEST_LAB_017.md) · [Design](HEADQUARTERS.md). 10 standalone assertions and four orientation trials passed; actual engine integration pending. External controllers not connected.

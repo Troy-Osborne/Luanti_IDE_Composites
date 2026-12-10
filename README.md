@@ -18,9 +18,9 @@ This is a research direction, not a claim of general intelligence, consciousness
 
 ## Start playing
 
-**Current cumulative game candidate: LAB-016 — Showcase Fleet.**
+**Current cumulative game candidate: LAB-017 — Mobile Headquarters.**
 
-[Download main ZIP](https://github.com/Troy-Osborne/Luanti_IDE_Composites/archive/refs/heads/main.zip) · [Playtest](docs/TEST_LAB_016.md) · [Windows setup](docs/SETUP_TOOLS.md)
+[Download main ZIP](https://github.com/Troy-Osborne/Luanti_IDE_Composites/archive/refs/heads/main.zip) · [Playtest](docs/TEST_LAB_017.md) · [Windows setup](docs/SETUP_TOOLS.md)
 
 1. Install [Luanti](https://www.luanti.org/downloads/), extract the repository ZIP, and locate the user data directory from About.
 2. Back up worlds and close Luanti. Run `Install_Lab.bat` for a fresh installation or `Update_Lab.bat` for an existing game. Review the exact target before confirming.
@@ -32,7 +32,8 @@ Native play requires no Python, Prolog or remote server. The setup tools install
 | Command | What you can do |
 |---|---|
 | `/tutorial` | Resume the guided introduction |
-| `/fleet` | Build and operate four new showcase composites |
+| `/hq` | Deploy a landship with two scouts, dispatch surveys and inspect confirmed reports |
+| `/fleet` | Build and operate showcase composites without raw IDs |
 | `/build` | Select a body and compatible attachment, save and deploy |
 | `/cognition` | Calibrate a nearby body's steering, recruit a controller and save its mind checkpoint |
 | `/nursery` | Compare deterministic cognition experiments |
@@ -41,6 +42,12 @@ Native play requires no Python, Prolog or remote server. The setup tools install
 
 Explore `/guide`, `/machines`, `/pilot`, `/navigate`, `/lab`, `/pipeline`, `/routes`, `/embody` and `/ide`. Right-click application stations and machine parts for contextual controls. For a demonstration, use /fleet to deploy a segmented landship or crane crawler, then compare normal and reversed steering in the cognition bench: set a target, probe twice, recruit from evidence, step and save. See the playtest instructions for the detailed sequence.
 
+## Mobile headquarters — our first integrated worksite
+
+Deploy a landship and two independent survey skiffs in a single formation. Dispatch both scouts from the landship's contextual mission board, watch their bounded local reference controllers navigate short assignments, and inspect their actual kinematic observations and results. Read the report through the native `fleet.hq_status` capability. Use `/hqstop` to cancel missions.
+
+This is the first local demonstration of the vision: a landship becomes a headquarters for distributed computational work. The two controllers are conventional local baselines; neither NSR nor Civilization of Minds is connected yet. The bodies persist; assignments and results are session-local. See [headquarters design and future interoperability](docs/HEADQUARTERS.md).
+
 ## What exists today
 
 | Area | Implemented candidate capabilities | Limits |
@@ -48,8 +55,8 @@ Explore `/guide`, `/machines`, `/pilot`, `/navigate`, `/lab`, `/pipeline`, `/rou
 | Game | Starter inventory, crafting, tutorial and survey companion | Early laboratory sandbox |
 | Spatial IDE | Projects, resource books, placeable stations, typed panels and bindings | Books are inert; no unrestricted code execution |
 | Computation | Signal graphs, bounded packets and three-stage pipelines | Separate models and limited scopes |
-| Machinery | Editable drafts, named anchors, rover/mech/crane composition and persistent machines | Kinematic trees, not general physics, walking or riding |
-| Control | Local operation, hold-to-enable pilot and assisted navigation | Not a remote control service |
+| Machinery | Editable drafts, named anchors, rover/mech/crane and showcase fleet composition, persisted bodies | Kinematic trees, not general physics, walking or riding |
+| Control | Local operation, pilot, assisted navigation, bounded HQ survey dispatch | Not a remote control service |
 | Cognition | Four-role recipes, adaptive steering calibration, evidence-selected memory and per-body checkpoints | Conventional baseline, not live NSR |
 | Research | Reference campaigns, intervention traces and diagnostics | Simulator results do not establish physical or neural learning |
 | IO | Optional authenticated HTTP bridge, scalar mailbox, named destinations, inspection and probe | Shared trusted token; fixed routes; loopback only |
@@ -91,6 +98,7 @@ See [architecture patterns](docs/ARCHITECTURE_PATTERNS.md), [spatial OS mission]
 | Participant | Intended contribution |
 |---|---|
 | [NeuromorphicScheduleReasoner](https://github.com/Troy-Osborne/NeuromorphicScheduleReasoner) | Functional composites, learning, scheduling and controller proposals |
+| [Civilization of Minds](https://github.com/Troy-Osborne/Civilization-Of-Minds) | Simulated contracts, technology exchange and specialist actors in its independent RPG world |
 | SWI-Prolog HTTP services | Symbolic reasoning, constraints and evidence |
 | Trogramming website | Dashboards, collaboration and authorised supervision |
 | PrismPulse | Visual signals and feedback instruments |

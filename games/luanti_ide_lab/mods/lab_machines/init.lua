@@ -10,7 +10,7 @@ local esc=mt.formspec_escape
 local session=tostring(os.time()).."-"..mt.get_us_time()
 local seq=0
 local function log(event,d)
-    seq=seq+1;d=d or {};d.stage="MACHINES";d.build="LAB-016";d.session=session;d.seq=seq;d.event=event
+    seq=seq+1;d=d or {};d.stage="MACHINES";d.build="LAB-017";d.session=session;d.seq=seq;d.event=event
     mt.log("action","[IDE-LAB] "..mt.write_json(d))
     if lab_diagnostics then lab_diagnostics.record(d) end
 end
@@ -126,7 +126,10 @@ mt.register_entity("lab_machines:part",{
     on_rightclick=function(self,player)
         if not player or not player:is_player() then return end
         local name=player:get_player_name();local m=db.machines[self.machine]
-        if allowed(name) and m and views[self.machine] and views[self.machine][self.part]==self.object and vector.distance(player:get_pos(),self.object:get_pos())<=8 then show(name,m.design,self.machine,"Machine selected.") end
+        if allowed(name) and m and views[self.machine] and views[self.machine][self.part]==self.object and vector.distance(player:get_pos(),self.object:get_pos())<=8 then
+            if db.designs[m.design].title=="HQ Landship" and lab_machines.open_hq then lab_machines.open_hq(name)
+            else show(name,m.design,self.machine,"Machine selected.") end
+        end
     end
 })
 local function project(id)
@@ -597,3 +600,218 @@ mt.register_on_player_receive_fields(function(player,form,f)
  gallery_show(name,selected,machine,joint,message);return true
 end)
 mt.register_on_leaveplayer(function(p) gallery_forms[p:get_player_name()]=nil end)
+
+
+-- LAB-017: a physical headquarters and two local survey workers. No remote
+-- controller is impersonated; external actors need a separate future grant.
+local mission=dofile(mt.get_modpath(mt.get_current_modname()).."/mission.lua")(drive)
+local headquarters={}
+local hq_forms={}
+local fleet_specs={
+ {role="headquarters",title="HQ Landship",preset="landship",x=0,z=6.5},
+ {role="alpha",title="HQ Scout Alpha",preset="skiff",x=-4.8,z=5},
+ {role="beta",title="HQ Scout Beta",preset="skiff",x=4.8,z=5}
+}
+local function hq_log(event,d)
+ seq=seq+1;d=d or {};d.stage="HEADQUARTERS";d.build="LAB-017";d.session=session;d.seq=seq;d.event=event
+ mt.log("action","[IDE-LAB] "..mt.write_json(d));if lab_diagnostics then lab_diagnostics.record(d) end
+end
+local function hq_near(name,id)
+ local o=lab_machines.observe(name,id)
+ if not o then return nil end
+ local player=mt.get_player_by_name(name)
+ if vector.distance(player:get_pos(),o.position)>12 then return nil end
+ return o
+end
+local function hq_make(name)
+ if not allowed(name) or not ready or pilots[name] then return nil,"Release pilot and use a valid local world." end
+ if headquarters[name] and headquarters[name].active then return nil,"Stop the current missions first." end
+ if count(db.machines)>1 then return nil,"Three free machine slots needed. Pack old machines via /machines." end
+ for _,m in pairs(db.machines) do
+  local title=db.designs[m.design].title
+  for _,spec in ipairs(fleet_specs) do if title==spec.title then return nil,"An HQ body already exists. Reconnect or pack the old fleet." end end
+ end
+ local player=mt.get_player_by_name(name);local p=player:get_pos();local look=player:get_look_dir()
+ local h=math.sqrt(look.x*look.x+look.z*look.z)
+ if h<.15 then return nil,"Look horizontally over clear flat ground." end
+ local bearing=drive.observe({x=0,y=0,z=0},0,{x=look.x,y=0,z=look.z}).bearing
+ local yaw=drive.wrap(math.floor(bearing/(math.pi/2)+.5)*(math.pi/2))
+ local c,k=math.cos(yaw),math.sin(yaw)
+ local nextdb=copy(db);local ids,placed={},{}
+
+ -- Stage all three records and validate every pose against existing and staged
+ -- bodies before one storage commit. No fixture modifies terrain.
+ for _,spec in ipairs(fleet_specs) do
+  local b,why=model.preset(spec.preset);if not b then return nil,why end
+  local design
+  for id,d in pairs(nextdb.designs) do if d.title==spec.title then design=id;break end end
+  if not design then
+   if count(nextdb.designs)>=16 then return nil,"Design library full." end
+   design="d"..nextdb.next_id;nextdb.next_id=nextdb.next_id+1
+   nextdb.designs[design]={title=spec.title,blueprint=b}
+  end
+  b=nextdb.designs[design].blueprint
+  local zero=model.pose(b,{x=0,y=0,z=0},yaw,{})
+  if not zero then return nil,"Invalid formation design." end
+  local floor=envelope(zero).min.y
+  local m={design=design,position={x=p.x+spec.x*c-spec.z*k,y=p.y+.15-floor,z=p.z+spec.x*k+spec.z*c},yaw=yaw,controls={},revision=0}
+  local poses=model.pose(b,m.position,yaw,{})
+  local ok,err=clear_space(name,poses)
+  if not ok then return nil,spec.title..": "..tostring(err)..". Move to a larger clear flat area." end
+  local bounds=envelope(poses)
+  for _,a in ipairs(placed) do if overlaps(a,bounds) then return nil,"Formation overlaps; not deployed." end end
+  placed[#placed+1]=bounds
+  local id="m"..nextdb.next_id;nextdb.next_id=nextdb.next_id+1
+  nextdb.machines[id]=m;ids[spec.role]=id
+ end
+ local ok,why=commit(nextdb)
+ if not ok then return nil,why end
+ local rendered=0
+ for _,id in pairs(ids) do if project(id) then rendered=rendered+1 end end
+ headquarters[name]={ids=ids,tasks={},active=false,round=0,notice="Fleet saved; "..rendered.."/3 projections created."}
+ hq_log("fleet_created",{headquarters=ids.headquarters,alpha=ids.alpha,beta=ids.beta,projected=rendered})
+ return true
+end
+local function hq_reconnect(name)
+ if not allowed(name) or not ready then return nil,"Unavailable." end
+ if headquarters[name] and headquarters[name].active then return nil,"Stop current missions first." end
+ local ids={}
+ for id,m in pairs(db.machines) do
+  for _,spec in ipairs(fleet_specs) do
+   if db.designs[m.design].title==spec.title then
+    if ids[spec.role] then return nil,"Ambiguous saved fleet." end
+    ids[spec.role]=id
+   end
+  end
+ end
+ for _,spec in ipairs(fleet_specs) do if not ids[spec.role] or not hq_near(name,ids[spec.role]) then return nil,"Bring all three saved HQ bodies within 12 nodes." end end
+ headquarters[name]={ids=ids,tasks={},active=false,round=0,notice="Saved fleet reconnected. Previous session tasks are not resumed."}
+ return true
+end
+local function hq_result(h,i,status,reason)
+ local t=h.tasks[i]
+ h.tasks[i]=mission.finish(t,status,reason)
+ local last=t.last
+ hq_log("task_result",{id=t.id,body=t.body,controller=t.controller,status=status,reason=reason,steps=t.steps,revision=last.revision,position=last.position,yaw=last.yaw,goal=t.goal})
+end
+local function hq_stop(name,reason)
+ local h=headquarters[name]
+ if not h or not h.active then return end
+ h.active=false
+ for i,t in ipairs(h.tasks) do if t.status=="assigned" then hq_result(h,i,"cancelled",reason) end end
+ h.notice="Missions stopped: "..reason
+end
+local function hq_start(name)
+ local h=headquarters[name]
+ if not h or h.active or pilots[name] then return nil,"Deploy/reconnect fleet; release pilot and stop any running mission." end
+ local base=hq_near(name,h.ids.headquarters)
+ if not base then return nil,"Approach the headquarters." end
+ local tasks={}
+ for _,role in ipairs({"alpha","beta"}) do
+  local o=hq_near(name,h.ids[role]);if not o then return nil,"Bring both scouts nearby." end
+  local goal={x=o.position.x-2*math.sin(o.yaw),y=o.position.y,z=o.position.z+2*math.cos(o.yaw)}
+  local t,why=mission.new(session.."-"..(seq+1).."-"..role,o,goal)
+  if not t then return nil,why end
+  tasks[#tasks+1]=t
+ end
+ h.tasks=tasks;h.active=true;h.round=h.round+1;h.head_revision=base.revision;h.deadline=mt.get_us_time()+45000000;h.cursor=0
+ h.notice="Two short survey missions assigned. Local reference controllers only."
+ hq_log("dispatch",{headquarters=h.ids.headquarters,tasks=#tasks,controller="local-reference"})
+ return true
+end
+local hq_elapsed=0
+mt.register_globalstep(function(dt)
+ hq_elapsed=hq_elapsed+dt;if hq_elapsed<.5 then return end;hq_elapsed=0
+ for name,h in pairs(headquarters) do if h.active then
+  local base=hq_near(name,h.ids.headquarters)
+  if not allowed(name) or not ready or not base or base.revision~=h.head_revision or pilots[name] or mt.get_us_time()>=h.deadline then
+   hq_stop(name,"headquarters unavailable, changed, pilot active or deadline expired")
+  else
+   -- Round-robin, at most one proposed movement per half-second across fleet.
+   h.cursor=h.cursor%#h.tasks+1
+   local i=h.cursor;local t=h.tasks[i]
+   if t.status=="assigned" then
+    local before=hq_near(name,t.body)
+    local action,why=mission.propose(t,before)
+    if action=="stop" then hq_result(h,i,"complete","target_reached")
+    elseif not action then hq_result(h,i,"failed",tostring(why))
+    else
+     hq_log("action_proposed",{id=t.id,body=t.body,revision=t.revision,action=action})
+     local ok,err=lab_machines.guided_step(name,t.body,t.revision,action)
+     if not ok then hq_result(h,i,"failed",tostring(err))
+     else
+      local after=lab_machines.observe(name,t.body)
+      local confirmed,e=mission.confirm(t,before,after,action)
+      if not confirmed then hq_result(h,i,"failed",tostring(e))
+      else h.tasks[i]=confirmed;hq_log("action_observed",{id=t.id,body=t.body,action=action,revision=after.revision,position=after.position,yaw=after.yaw}) end
+     end
+    end
+   end
+   local any=false;for _,t in ipairs(h.tasks) do if t.status=="assigned" then any=true end end
+   if not any then h.active=false;h.notice="All assignments terminal. Inspect outcomes; failed tasks are not successes.";hq_log("dispatch_end",{headquarters=h.ids.headquarters}) end
+  end
+ end end
+end)
+function lab_machines.hq_snapshot(name)
+ if not allowed(name) or not ready then return {schema="slf.hq_report/1",available=false} end
+ local h=headquarters[name]
+ if not h or not hq_near(name,h.ids.headquarters) then return {schema="slf.hq_report/1",available=false} end
+ return {schema="slf.hq_report/1",available=true,headquarters=h.ids.headquarters,active=h.active,round=h.round,bodies=copy(h.ids),tasks=copy(h.tasks),scope="local_kinematic_observation"}
+end
+luanti_ide.register_capability("fleet.hq_status",{description="Read the nearby headquarters' local mission report.",input={},mode="read"},function(_,context)
+ return lab_machines.hq_snapshot(context and context.player or "")
+end)
+local function hq_show(name,message)
+ if not allowed(name) then return end
+ local h=headquarters[name];local lines={}
+ if h then
+  for _,spec in ipairs(fleet_specs) do
+   local id=h.ids[spec.role];local o=hq_near(name,id)
+   lines[#lines+1]=spec.title.." | "..tostring(id).." | "..(o and mt.pos_to_string(vector.round(o.position)) or "out of range / missing")
+  end
+  for _,t in ipairs(h.tasks) do
+   local o=drive.observe(t.last.position,t.last.yaw,t.goal)
+   lines[#lines+1]=string.format("%s | %s | %d moves | remaining %.2f | %s",t.body,t.status,t.steps,o.distance,t.reason or t.controller)
+  end
+ else lines[1]="No headquarters linked this session. Deploy a new fleet or reconnect saved HQ bodies." end
+ local f="lab_hq:"..session..":"..(seq+1);hq_log("form_open",{});hq_forms[name]=f
+ local fs="formspec_version[4]size[15,11]label[.5,.4;LANDSHIP HQ | Distributed field operations]"..
+ "textarea[.5,1.2;14,1.6;;Formation;Landship and two survey skiffs. Stand in a large clear flat area and look horizontally. Deployment uses three machine slots.]"..
+ "button[.5,3;4.5,.8;deploy;Deploy headquarters fleet]button[5.3,3;4,.8;reconnect;Reconnect saved fleet]"..
+ "button[.5,4;4.5,.8;dispatch;Dispatch both scouts]button[5.3,4;3.2,.8;stop;Stop missions]button[9,4;3,.8;refresh;Refresh]"..
+ "textarea[.5,5.1;14,3.5;;Fleet roster and survey reports;"..esc(table.concat(lines,"\n")).."]"..
+ "label[.5,8.85;"..esc(h and h.active and "RUNNING | /hqstop cancels" or "IDLE | Local reference controllers").."]"..
+ "textarea[.5,9.2;14,1.05;;Status;"..esc(message or (h and h.notice) or "External NSR and Civilization of Minds adapters are not connected.").."]"..
+ "button[.5,10.25;3,.65;desktop;Desktop]button_exit[11.2,10.25;3.3,.65;close;Close]"
+ mt.show_formspec(name,f,fs)
+end
+lab_machines.open_hq=function(name) hq_show(name);return true end
+lab_desktop.register("headquarters","Landship headquarters","Deploy a three-body fleet and dispatch local survey missions.",lab_machines.open_hq)
+mt.register_chatcommand("hq",{description="Open mobile headquarters",func=function(name) if not allowed(name) then return false,"Local singleplayer only." end;return lab_machines.open_hq(name) end})
+mt.register_chatcommand("hqstop",{description="Cancel headquarters missions",func=function(name) hq_stop(name,"operator");return true,"HQ missions stopped." end})
+mt.register_on_player_receive_fields(function(player,form,f)
+ if form:sub(1,#"lab_hq:")~="lab_hq:" then return false end
+ local name=player:get_player_name()
+ if not allowed(name) or hq_forms[name]~=form then return true end
+ hq_forms[name]=nil
+ if f.quit then return true end
+ if f.desktop then mt.close_formspec(name,form);lab_desktop.open(name);return true end
+ local ok,why
+ if f.deploy then
+  ok,why=hq_make(name)
+  if ok then mt.close_formspec(name,form);mt.chat_send_player(name,headquarters[name].notice.." Right-click landship or /hq.");return true end
+ elseif f.reconnect then ok,why=hq_reconnect(name)
+ elseif f.dispatch then
+  ok,why=hq_start(name)
+  if ok then mt.close_formspec(name,form);mt.chat_send_player(name,"Scouts dispatched. Watch them move; /hq for results, /hqstop to cancel.");return true end
+ elseif f.stop then hq_stop(name,"operator") end
+ hq_show(name,why);return true
+end)
+mt.register_on_leaveplayer(function(p)
+ local name=p:get_player_name();hq_stop(name,"player left");headquarters[name]=nil;hq_forms[name]=nil
+end)
+mt.register_on_mods_loaded(function()
+ local p,n=0,0
+ for k,v in pairs(mission.selftest()) do n=n+1;if v==true then p=p+1 end;hq_log("auto_check",{id=k,status=v==true and "PASS" or "FAIL"}) end
+ hq_log("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
+end)

@@ -50,3 +50,6 @@ Parallel tracks may overlap. No promotion solely because source exists.
 | Luanti code improvement | Pinned baseline vs candidate | Correctness, regression, usability, resource cost |
 
 Freeze objectives, budgets and held-out conditions before trials. Retain failed candidates and inconclusive results. Preserve automatic evidence categories; keep low-resource Windows-first and optional VPS deployment. Ship instructions and fallback pins, never require a network for native use.
+
+## LAB-017 vertical slice
+[Mobile headquarters](HEADQUARTERS.md) introduces a local three-body worksite and finite reference assignments. Next verify actual engine operation, then prove a read-only report path and introduce independent scoped task identity before remote actuation. Compare central dispatch against decentralised swarm methods rather than making the HQ compulsory. Civilization of Minds remains an independent home world; simulated contracts and evidence exchange should be optional adapters.
