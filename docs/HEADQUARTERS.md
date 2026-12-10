@@ -38,3 +38,6 @@ Do not route a general action request through the shared-token scalar mailbox. B
 6. Introduce detachable workshops, actual payload transport, assembly, repair and collective embodiments; require measured mechanical backend evidence before calling these physical operations.
 
 The aim is a mobile headquarters for a distributed computational civilisation, not a central controller required by every organism.
+
+## LAB-018 extension
+[Fieldwork](FIELDWORK.md) adds a deterministic two-worker offer matcher and a bounded persistent terminal-report archive with five-cell terrain observations at confirmed destinations. Local read capability `fleet.hq_archive` complements live `fleet.hq_status`; no new remote grants. Active work remains session-local. See [current test guide](TEST_LAB_018.md).

@@ -53,3 +53,6 @@ Freeze objectives, budgets and held-out conditions before trials. Retain failed 
 
 ## LAB-017 vertical slice
 [Mobile headquarters](HEADQUARTERS.md) introduces a local three-body worksite and finite reference assignments. Next verify actual engine operation, then prove a read-only report path and introduce independent scoped task identity before remote actuation. Compare central dispatch against decentralised swarm methods rather than making the HQ compulsory. Civilization of Minds remains an independent home world; simulated contracts and evidence exchange should be optional adapters.
+
+## LAB-018 baseline
+[Fieldwork](FIELDWORK.md) supplies the first deterministic cost-based assignment baseline, actual endpoint node sampling and a retained evidence archive. Verify the native loop, then expose a scoped read-only report adapter and independent task offers. Compare decentralised matching and local interaction against the central baseline before making broader coordination claims.

@@ -22,3 +22,6 @@ Four new kinematic showcase recipes, ID-free fleet gallery and a fix for field-o
 
 ## LAB-017 — Mobile headquarters
 Three-body formation deployment, landship contextual mission board, bounded local scout dispatch and observed result reports. [Playtest](TEST_LAB_017.md) · [Design](HEADQUARTERS.md). 10 standalone assertions and four orientation trials passed; actual engine integration pending. External controllers not connected.
+
+## LAB-018 — Fieldwork and accumulated evidence
+Deterministic two-worker offer allocation, endpoint terrain samples and persistent bounded terminal reports with native read capability. [Playtest](TEST_LAB_018.md) · [Fieldwork](FIELDWORK.md). 13 standalone assertions passed; engine runtime and restart pending.

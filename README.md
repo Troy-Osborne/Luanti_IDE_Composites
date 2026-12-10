@@ -18,9 +18,9 @@ This is a research direction, not a claim of general intelligence, consciousness
 
 ## Start playing
 
-**Current cumulative game candidate: LAB-017 — Mobile Headquarters.**
+**Current cumulative game candidate: LAB-018 — Fieldwork and Accumulated Evidence.**
 
-[Download main ZIP](https://github.com/Troy-Osborne/Luanti_IDE_Composites/archive/refs/heads/main.zip) · [Playtest](docs/TEST_LAB_017.md) · [Windows setup](docs/SETUP_TOOLS.md)
+[Download main ZIP](https://github.com/Troy-Osborne/Luanti_IDE_Composites/archive/refs/heads/main.zip) · [Playtest](docs/TEST_LAB_018.md) · [Windows setup](docs/SETUP_TOOLS.md)
 
 1. Install [Luanti](https://www.luanti.org/downloads/), extract the repository ZIP, and locate the user data directory from About.
 2. Back up worlds and close Luanti. Run `Install_Lab.bat` for a fresh installation or `Update_Lab.bat` for an existing game. Review the exact target before confirming.
@@ -32,7 +32,8 @@ Native play requires no Python, Prolog or remote server. The setup tools install
 | Command | What you can do |
 |---|---|
 | `/tutorial` | Resume the guided introduction |
-| `/hq` | Deploy a landship with two scouts, dispatch surveys and inspect confirmed reports |
+| `/hq` | Deploy a landship and two scouts, allocate survey offers and inspect reports |
+| `/hqarchive` | Inspect retained terminal reports and terrain samples |
 | `/fleet` | Build and operate showcase composites without raw IDs |
 | `/build` | Select a body and compatible attachment, save and deploy |
 | `/cognition` | Calibrate a nearby body's steering, recruit a controller and save its mind checkpoint |
@@ -46,7 +47,7 @@ Explore `/guide`, `/machines`, `/pilot`, `/navigate`, `/lab`, `/pipeline`, `/rou
 
 Deploy a landship and two independent survey skiffs in a single formation. Dispatch both scouts from the landship's contextual mission board, watch their bounded local reference controllers navigate short assignments, and inspect their actual kinematic observations and results. Read the report through the native `fleet.hq_status` capability. Use `/hqstop` to cancel missions.
 
-This is the first local demonstration of the vision: a landship becomes a headquarters for distributed computational work. The two controllers are conventional local baselines; neither NSR nor Civilization of Minds is connected yet. The bodies persist; assignments and results are session-local. See [headquarters design and future interoperability](docs/HEADQUARTERS.md).
+This is the first local demonstration of the vision: a landship becomes a headquarters for distributed computational work. The two controllers are conventional local baselines; neither NSR nor Civilization of Minds is connected yet. The bodies and bounded terminal-report archive persist; active assignments are session-local. LAB-018 compares two possible worker assignments using estimated action cost, and samples up to five terrain cells on arrival. Read retained evidence through the native `fleet.hq_archive` capability. See [headquarters design and future interoperability](docs/HEADQUARTERS.md) and [fieldwork](docs/FIELDWORK.md).
 
 ## What exists today
 

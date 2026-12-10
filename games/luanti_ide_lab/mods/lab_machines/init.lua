@@ -10,7 +10,7 @@ local esc=mt.formspec_escape
 local session=tostring(os.time()).."-"..mt.get_us_time()
 local seq=0
 local function log(event,d)
-    seq=seq+1;d=d or {};d.stage="MACHINES";d.build="LAB-017";d.session=session;d.seq=seq;d.event=event
+    seq=seq+1;d=d or {};d.stage="MACHINES";d.build="LAB-018";d.session=session;d.seq=seq;d.event=event
     mt.log("action","[IDE-LAB] "..mt.write_json(d))
     if lab_diagnostics then lab_diagnostics.record(d) end
 end
@@ -605,15 +605,36 @@ mt.register_on_leaveplayer(function(p) gallery_forms[p:get_player_name()]=nil en
 -- LAB-017: a physical headquarters and two local survey workers. No remote
 -- controller is impersonated; external actors need a separate future grant.
 local mission=dofile(mt.get_modpath(mt.get_current_modname()).."/mission.lua")(drive)
+local fieldwork=dofile(mt.get_modpath(mt.get_current_modname()).."/fieldwork.lua")(drive)
+local fielddb=fieldwork.empty()
+local field_ready=true
+local field_raw=storage:get_string("hq_field_reports_v1")
+if field_raw~="" then
+ local ok,v=pcall(mt.parse_json,field_raw)
+ local clean=ok and fieldwork.validate(v)
+ if clean then fielddb=clean else field_ready=false end
+end
+local function field_save(report)
+ if not field_ready then return nil,"archive_unavailable" end
+ local q,why=fieldwork.append(fielddb,report)
+ if not q then return nil,why end
+ local ok,encoded=pcall(mt.write_json,q)
+ if not ok or type(encoded)~="string" or encoded=="" then return nil,"serialization_failed" end
+ local saved=pcall(storage.set_string,storage,"hq_field_reports_v1",encoded)
+ if not saved or storage:get_string("hq_field_reports_v1")~=encoded then field_ready=false;return nil,"storage_uncertain" end
+ fielddb=q;return true
+end
 local headquarters={}
 local hq_forms={}
+local archive_forms={}
+local hq_show
 local fleet_specs={
  {role="headquarters",title="HQ Landship",preset="landship",x=0,z=6.5},
  {role="alpha",title="HQ Scout Alpha",preset="skiff",x=-4.8,z=5},
  {role="beta",title="HQ Scout Beta",preset="skiff",x=4.8,z=5}
 }
 local function hq_log(event,d)
- seq=seq+1;d=d or {};d.stage="HEADQUARTERS";d.build="LAB-017";d.session=session;d.seq=seq;d.event=event
+ seq=seq+1;d=d or {};d.stage="HEADQUARTERS";d.build="LAB-018";d.session=session;d.seq=seq;d.event=event
  mt.log("action","[IDE-LAB] "..mt.write_json(d));if lab_diagnostics then lab_diagnostics.record(d) end
 end
 local function hq_near(name,id)
@@ -688,17 +709,41 @@ local function hq_reconnect(name)
  headquarters[name]={ids=ids,tasks={},active=false,round=0,notice="Saved fleet reconnected. Previous session tasks are not resumed."}
  return true
 end
-local function hq_result(h,i,status,reason)
+local function terrain_samples(name,t)
+ local o=hq_near(name,t.body)
+ local m=db.machines[t.body]
+ if not o or not m or o.revision~=t.last.revision then return {} end
+ local poses=pose(m);if not poses then return {} end
+ local floor=envelope(poses).min.y
+ -- Read the five cells just below the machine envelope; unknown/protected
+ -- cells are explicitly marked unavailable, not inferred from appearance.
+ local p=vector.round(o.position);p.y=math.floor(floor-.5+1e-6)
+ local out={}
+ for _,offset in ipairs({{0,0},{-1,0},{1,0},{0,-1},{0,1}}) do
+  local q={x=p.x+offset[1],y=p.y,z=p.z+offset[2]}
+  local node=not mt.is_protected(q,name) and mt.get_node_or_nil(q)
+  local label=node and node.name~="ignore" and node.name or "unavailable"
+  out[#out+1]={position=q,node=label}
+ end
+ return out
+end
+local function hq_result(name,h,i,status,reason)
  local t=h.tasks[i]
  h.tasks[i]=mission.finish(t,status,reason)
  local last=t.last
- hq_log("task_result",{id=t.id,body=t.body,controller=t.controller,status=status,reason=reason,steps=t.steps,revision=last.revision,position=last.position,yaw=last.yaw,goal=t.goal})
+ local samples=status=="complete" and terrain_samples(name,t) or {}
+ local record={id=t.id,hq=h.ids.headquarters,body=t.body,offer=t.offer,status=status,reason=reason,steps=t.steps,revision=last.revision,position=last.position,yaw=last.yaw,goal=t.goal,bid=t.bid,samples=samples}
+ local saved,why=field_save(record)
+ h.tasks[i].archived=saved==true
+ h.tasks[i].archive_error=why
+ h.tasks[i].samples=samples
+ hq_log("task_result",{id=t.id,body=t.body,controller=t.controller,status=status,reason=reason,steps=t.steps,revision=last.revision,position=last.position,yaw=last.yaw,goal=t.goal,offer=t.offer,bid=t.bid,samples=samples,archived=saved==true,archive_error=why})
 end
 local function hq_stop(name,reason)
  local h=headquarters[name]
  if not h or not h.active then return end
  h.active=false
- for i,t in ipairs(h.tasks) do if t.status=="assigned" then hq_result(h,i,"cancelled",reason) end end
+ for i,t in ipairs(h.tasks) do if t.status=="assigned" then hq_result(name,h,i,"cancelled",reason) end end
  h.notice="Missions stopped: "..reason
 end
 local function hq_start(name)
@@ -706,17 +751,25 @@ local function hq_start(name)
  if not h or h.active or pilots[name] then return nil,"Deploy/reconnect fleet; release pilot and stop any running mission." end
  local base=hq_near(name,h.ids.headquarters)
  if not base then return nil,"Approach the headquarters." end
- local tasks={}
- for _,role in ipairs({"alpha","beta"}) do
+ if not field_ready then return nil,"Report archive unavailable; preserve stored data before running new missions." end
+ local workers,offers,tasks={},{},{}
+ for i,role in ipairs({"alpha","beta"}) do
   local o=hq_near(name,h.ids[role]);if not o then return nil,"Bring both scouts nearby." end
-  local goal={x=o.position.x-2*math.sin(o.yaw),y=o.position.y,z=o.position.z+2*math.cos(o.yaw)}
-  local t,why=mission.new(session.."-"..(seq+1).."-"..role,o,goal)
-  if not t then return nil,why end
-  tasks[#tasks+1]=t
+  workers[i]=o
+  local distance=i==1 and 1.5 or 2
+  offers[i]={id="survey-"..role,goal={x=o.position.x-distance*math.sin(o.yaw),y=o.position.y,z=o.position.z+distance*math.cos(o.yaw)}}
+ end
+ local matching,why=fieldwork.allocate(workers,offers)
+ if not matching then return nil,why end
+ for _,a in ipairs(matching) do
+  local offer=offers[a.offer]
+  local t,err=mission.new(session.."-"..(seq+1).."-"..offer.id,workers[a.worker],offer.goal)
+  if not t then return nil,err end
+  t.offer=offer.id;t.bid=a.cost;tasks[#tasks+1]=t
  end
  h.tasks=tasks;h.active=true;h.round=h.round+1;h.head_revision=base.revision;h.deadline=mt.get_us_time()+45000000;h.cursor=0
- h.notice="Two short survey missions assigned. Local reference controllers only."
- hq_log("dispatch",{headquarters=h.ids.headquarters,tasks=#tasks,controller="local-reference"})
+ h.notice="Two offers matched by estimated action cost. Local reference controllers only."
+ hq_log("dispatch",{headquarters=h.ids.headquarters,tasks=#tasks,controller="local-reference",matching=matching})
  return true
 end
 local hq_elapsed=0
@@ -724,7 +777,7 @@ mt.register_globalstep(function(dt)
  hq_elapsed=hq_elapsed+dt;if hq_elapsed<.5 then return end;hq_elapsed=0
  for name,h in pairs(headquarters) do if h.active then
   local base=hq_near(name,h.ids.headquarters)
-  if not allowed(name) or not ready or not base or base.revision~=h.head_revision or pilots[name] or mt.get_us_time()>=h.deadline then
+  if not allowed(name) or not ready or not field_ready or not base or base.revision~=h.head_revision or pilots[name] or mt.get_us_time()>=h.deadline then
    hq_stop(name,"headquarters unavailable, changed, pilot active or deadline expired")
   else
    -- Round-robin, at most one proposed movement per half-second across fleet.
@@ -733,16 +786,16 @@ mt.register_globalstep(function(dt)
    if t.status=="assigned" then
     local before=hq_near(name,t.body)
     local action,why=mission.propose(t,before)
-    if action=="stop" then hq_result(h,i,"complete","target_reached")
-    elseif not action then hq_result(h,i,"failed",tostring(why))
+    if action=="stop" then hq_result(name,h,i,"complete","target_reached")
+    elseif not action then hq_result(name,h,i,"failed",tostring(why))
     else
      hq_log("action_proposed",{id=t.id,body=t.body,revision=t.revision,action=action})
      local ok,err=lab_machines.guided_step(name,t.body,t.revision,action)
-     if not ok then hq_result(h,i,"failed",tostring(err))
+     if not ok then hq_result(name,h,i,"failed",tostring(err))
      else
       local after=lab_machines.observe(name,t.body)
       local confirmed,e=mission.confirm(t,before,after,action)
-      if not confirmed then hq_result(h,i,"failed",tostring(e))
+      if not confirmed then hq_result(name,h,i,"failed",tostring(e))
       else h.tasks[i]=confirmed;hq_log("action_observed",{id=t.id,body=t.body,action=action,revision=after.revision,position=after.position,yaw=after.yaw}) end
      end
     end
@@ -761,7 +814,50 @@ end
 luanti_ide.register_capability("fleet.hq_status",{description="Read the nearby headquarters' local mission report.",input={},mode="read"},function(_,context)
  return lab_machines.hq_snapshot(context and context.player or "")
 end)
-local function hq_show(name,message)
+function lab_machines.hq_archive(name)
+ if not allowed(name) or not ready or not field_ready then return {schema="slf.hq_archive/1",available=false,reason="unavailable"} end
+ local h=headquarters[name]
+ if not h or not hq_near(name,h.ids.headquarters) then return {schema="slf.hq_archive/1",available=false,reason="approach_and_reconnect"} end
+ local report,why=fieldwork.recent(fielddb,h.ids.headquarters)
+ if not report then return {schema="slf.hq_archive/1",available=false,reason=why} end
+ report.available=true;return report
+end
+luanti_ide.register_capability("fleet.hq_archive",{description="Read retained reports and sampled terrain for the connected nearby HQ.",input={},mode="read"},function(_,context)
+ return lab_machines.hq_archive(context and context.player or "")
+end)
+local function archive_show(name)
+ if not allowed(name) then return end
+ local v=lab_machines.hq_archive(name)
+ local lines={}
+ if not v.available then lines[1]="Archive unavailable: "..tostring(v.reason)
+ else
+  lines[1]=string.format("Retained %d | complete %d | failed %d | cancelled %d | evicted worldwide %d",v.retained,v.complete,v.failed,v.cancelled,v.evicted_worldwide)
+  for _,r in ipairs(v.reports) do
+   lines[#lines+1]=string.format("%s | %s | %s | %d actions | estimated %d",r.body,r.offer,r.status,r.steps,r.bid)
+   lines[#lines+1]="  "..r.reason.." @ "..mt.pos_to_string(vector.round(r.position))
+   local nodes={};for _,sample in ipairs(r.samples) do nodes[#nodes+1]=sample.node end
+   if #nodes>0 then lines[#lines+1]="  Below body: "..table.concat(nodes,", ") end
+  end
+ end
+ local f="lab_hq_archive:"..session..":"..(seq+1);hq_log("archive_open",{});archive_forms[name]=f
+ mt.show_formspec(name,f,"formspec_version[4]size[15,11]label[.5,.4;Field archive | Retained mission evidence]"..
+ "textarea[.5,1.2;14,7.9;;Latest eight reports for this headquarters;"..esc(table.concat(lines,"\n")).."]"..
+ "label[.5,9.45;Last 64 terminal reports per world. No active task is restored.]"..
+ "button[.5,10.25;3.5,.65;hq;Headquarters]button[4.3,10.25;3,.65;refresh;Refresh]button_exit[11.2,10.25;3.3,.65;close;Close]")
+end
+mt.register_chatcommand("hqarchive",{description="Inspect the connected headquarters field archive",func=function(name) if not allowed(name) then return false,"Local only." end;archive_show(name);return true end})
+lab_desktop.register("hq_archive","Field archive","Inspect retained terminal reports from the nearby connected headquarters.",function(name) archive_show(name);return true end)
+mt.register_on_player_receive_fields(function(player,form,f)
+ if form:sub(1,#"lab_hq_archive:")~="lab_hq_archive:" then return false end
+ local name=player:get_player_name()
+ if not allowed(name) or archive_forms[name]~=form then return true end
+ archive_forms[name]=nil
+ if f.quit then return true end
+ if f.hq then mt.close_formspec(name,form);hq_show(name)
+ elseif f.refresh then archive_show(name) end
+ return true
+end)
+hq_show=function(name,message)
  if not allowed(name) then return end
  local h=headquarters[name];local lines={}
  if h then
@@ -771,18 +867,18 @@ local function hq_show(name,message)
   end
   for _,t in ipairs(h.tasks) do
    local o=drive.observe(t.last.position,t.last.yaw,t.goal)
-   lines[#lines+1]=string.format("%s | %s | %d moves | remaining %.2f | %s",t.body,t.status,t.steps,o.distance,t.reason or t.controller)
+   lines[#lines+1]=string.format("%s | %s | %s | %d moves | remaining %.2f | %s",t.body,t.offer,t.status,t.steps,o.distance,t.archive_error and ("archive: "..t.archive_error) or t.reason or t.controller)
   end
  else lines[1]="No headquarters linked this session. Deploy a new fleet or reconnect saved HQ bodies." end
  local f="lab_hq:"..session..":"..(seq+1);hq_log("form_open",{});hq_forms[name]=f
  local fs="formspec_version[4]size[15,11]label[.5,.4;LANDSHIP HQ | Distributed field operations]"..
  "textarea[.5,1.2;14,1.6;;Formation;Landship and two survey skiffs. Stand in a large clear flat area and look horizontally. Deployment uses three machine slots.]"..
  "button[.5,3;4.5,.8;deploy;Deploy headquarters fleet]button[5.3,3;4,.8;reconnect;Reconnect saved fleet]"..
- "button[.5,4;4.5,.8;dispatch;Dispatch both scouts]button[5.3,4;3.2,.8;stop;Stop missions]button[9,4;3,.8;refresh;Refresh]"..
+ "button[.5,4;4.5,.8;dispatch;Allocate survey offers]button[5.3,4;3.2,.8;stop;Stop missions]button[9,4;3,.8;refresh;Refresh]"..
  "textarea[.5,5.1;14,3.5;;Fleet roster and survey reports;"..esc(table.concat(lines,"\n")).."]"..
  "label[.5,8.85;"..esc(h and h.active and "RUNNING | /hqstop cancels" or "IDLE | Local reference controllers").."]"..
  "textarea[.5,9.2;14,1.05;;Status;"..esc(message or (h and h.notice) or "External NSR and Civilization of Minds adapters are not connected.").."]"..
- "button[.5,10.25;3,.65;desktop;Desktop]button_exit[11.2,10.25;3.3,.65;close;Close]"
+ "button[.5,10.25;3,.65;desktop;Desktop]button[3.8,10.25;3.5,.65;archive;Field archive]button_exit[11.2,10.25;3.3,.65;close;Close]"
  mt.show_formspec(name,f,fs)
 end
 lab_machines.open_hq=function(name) hq_show(name);return true end
@@ -796,6 +892,7 @@ mt.register_on_player_receive_fields(function(player,form,f)
  hq_forms[name]=nil
  if f.quit then return true end
  if f.desktop then mt.close_formspec(name,form);lab_desktop.open(name);return true end
+ if f.archive then mt.close_formspec(name,form);archive_show(name);return true end
  local ok,why
  if f.deploy then
   ok,why=hq_make(name)
@@ -808,10 +905,25 @@ mt.register_on_player_receive_fields(function(player,form,f)
  hq_show(name,why);return true
 end)
 mt.register_on_leaveplayer(function(p)
- local name=p:get_player_name();hq_stop(name,"player left");headquarters[name]=nil;hq_forms[name]=nil
+ local name=p:get_player_name();hq_stop(name,"player left");headquarters[name]=nil;hq_forms[name]=nil;archive_forms[name]=nil
 end)
 mt.register_on_mods_loaded(function()
  local p,n=0,0
  for k,v in pairs(mission.selftest()) do n=n+1;if v==true then p=p+1 end;hq_log("auto_check",{id=k,status=v==true and "PASS" or "FAIL"}) end
  hq_log("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
+end)
+
+
+mt.register_on_mods_loaded(function()
+ local checks=fieldwork.selftest()
+ local encoded=mt.write_json(fieldwork.empty())
+ checks.engine_empty_json=type(encoded)=="string" and fieldwork.validate(mt.parse_json(encoded))~=nil
+ checks.saved_archive_valid=field_ready
+ local p,n=0,0
+ local function report(event,d)
+  seq=seq+1;d.stage="FIELDWORK";d.build="LAB-018";d.session=session;d.seq=seq;d.event=event
+  mt.log("action","[IDE-LAB] "..mt.write_json(d));if lab_diagnostics then lab_diagnostics.record(d) end
+ end
+ for k,v in pairs(checks) do n=n+1;if v==true then p=p+1 end;report("auto_check",{id=k,status=v==true and "PASS" or "FAIL"}) end
+ report("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
 end)
