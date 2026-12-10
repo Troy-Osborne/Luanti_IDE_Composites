@@ -1,82 +1,134 @@
-# Luanti IDE
+# Luanti Spatial OS
 
-An extensible game and spatial development environment built in Luanti.
+**Build a world you can inhabit, program, experiment with, and teach to reorganise itself.**
 
-**Mission:** Build a game in Luanti that enables people and applications to construct rich 3D IDEs for external software and native systems, integrating spatial interfaces, persistent memory, abstract machines and physical environments for later embodied cognition experiments. Most ordinary interaction and game logic should live in the game. External integration is a central goal, while external runtimes are optional for local work. See [spatial IDE integration contract](docs/SPATIAL_IDE_CONTRACT.md).
+An experimental game, spatial operating environment and research substrate built on Luanti. Construct tools, interfaces, machines and laboratories inside a shared three-dimensional world. Use the world as persistent memory, interface, abstract machine and physical environment.
 
-The repository name is historical. Terminals, code books, entities, mechanical construction, data routing, Prolog, NSR, instruments and external applications are examples of what the environment can support, not a closed feature taxonomy. The entity constructor/compositor remains a flagship eventual capability.
+We are building neither a replacement host kernel nor merely a vehicle simulator. Those machines are examples of what a general spatial operating environment can support.
 
-## Design principles
+## Emergent Spatial Cognition
 
-- Local-first: a game with no Python process must still have useful functionality.
-- Feedback-loop semantics: a component's observable inputs, outputs, events, state and timing matter more than its execution location.
-- Extensible interaction: right-click, direct manipulation, contextual formspecs, generated controls and alternative interaction modes are supported through reusable interfaces.
-- Both directions: outside systems can observe or send information into the game, and in-game systems can observe or act on outside systems, subject to explicit permissions.
-- Open-ended: support diverse data and project types, without requiring them to be machines, packets, entities or any single metaphor.
-- Keep game security enabled; external execution and access are explicitly granted by the host.
+**Architect the laws of the universe, not every creature that inhabits it.**
 
-See [design direction](docs/ENVIRONMENT.md), [roadmap](docs/ROADMAP.md), [bridge protocol](docs/BRIDGE_V1.md), [quickstart](docs/QUICKSTART.md) and [original architecture](docs/archive/SLF_Architecture_and_Entity_Compositor.md). Historical specifications are retained, but their project-wide priority and mandatory external-runtime assumptions are superseded.
+Elegant engineering is valuable, but it is not the only way to obtain useful behaviour. We want deliberate construction, mutation, recombination, local interaction, developmental growth and collective organisation to coexist and compete on evidence.
 
-## Status
+Our long-term goal is a habitat for computational entities with independent identities, interchangeable embodiments and cooperative capabilities. A mind might operate a rover, teleoperate a distant machine, delegate work to a swarm, or temporarily join a larger computational organisation. Knowledge transfer, remote control and migration of execution are distinct operations.
 
-Early prototype mod, with an in-game workbench, local capability registration and optional authenticated host bridge. The custom game, general event fabric, descriptor-driven dynamic forms, external event ingress and compositor are future development; this is not yet a finished game.
+This is a research direction, not a claim of general intelligence, consciousness or implemented autonomous structural growth.
 
-## Current gated playtest
-Start with [S00-001 instructions](docs/TEST_S00.md) and the [test ladder](docs/TEST_LADDER.md). A minimal standalone game now lives in `games/luanti_ide_lab`. It runs without the optional earlier mod/host bridge. Runtime validation is pending; no subsequent layer is assumed working.
+## Start playing
 
-## Usability and Windows setup
-See the [user experience contract](docs/UX_CONTRACT.md) and [setup tools guide](docs/SETUP_TOOLS.md). The installer, bundle-based updater, repair and read-only diagnosis wrappers are separate from the frozen S00 game. Their Windows runtime validation is pending.
+**Current cumulative game candidate: LAB-015 — Persistent Minds.**
 
-## Current stage: S01-001
-[S00 evidence](docs/evidence/S00-001.md): 8/8 passed on Luanti 5.17.0, normal shutdown. [S01 test instructions](docs/TEST_S01.md): persistent memory block, stable identity, revision, invalid-input recovery and verification across two sessions. S01 implementation awaiting runtime validation; no later layer implemented.
+[Download the pinned game](https://github.com/Troy-Osborne/Luanti_IDE_Composites/archive/a1889fa82430a027aad77dc62d3e48bea2d2875f.zip) · [Playtest](docs/TEST_LAB_015.md) · [Windows setup](docs/SETUP_TOOLS.md)
 
-## S01-002: automatic-first testing
-Boot the same S01 world, let tests run, confirm the actual formspec, exit and send the log. See [instructions](docs/TEST_S01.md), [automatic test policy](docs/AUTOMATIC_TESTING.md) and [prior evidence](docs/evidence/S01-001.md). The new suite is not yet runtime-validated.
+1. Install [Luanti](https://www.luanti.org/downloads/), extract the repository ZIP, and locate the user data directory from About.
+2. Back up worlds and close Luanti. Run `Install_Lab.bat` for a fresh installation or `Update_Lab.bat` for an existing game. Review the exact target before confirming.
+3. Create a singleplayer laboratory world. Follow the resumable first-run tutorial or skip it.
+4. Construct a body, give it a simple adaptive controller and compare its behaviour with reference experiments.
 
-## Independent development
-See [preflight](docs/PREFLIGHT.md) for the developer-side log analyser and isolated S02 descriptor prototype. These do not modify or replace the current S01-002 test game. No extra action is required from the tester.
+Native play requires no Python, Prolog or remote server. The setup tools install the game, not the engine.
 
-## S02 candidate branch only
-See [S02 test plan](docs/TEST_S02.md). This branch adds a local provider registry and generated formspecs. Main remains the S01-002 playtest; do not treat candidate runtime results as established.
+| Command | What you can do |
+|---|---|
+| `/tutorial` | Resume the guided introduction |
+| `/build` | Select a body and compatible attachment, save and deploy |
+| `/cognition` | Calibrate a nearby body's steering, recruit a controller and save its mind checkpoint |
+| `/nursery` | Compare deterministic cognition experiments |
+| `/os` | Open the spatial desktop and applications |
+| `/labstatus` | Read automatic test results |
 
-## LAB-003 — integrated candidate
-[S01 runtime evidence](docs/evidence/S01-002.md) confirms foundation and persistence. [Integrated playtest](docs/TEST_LAB_003.md) combines generated interfaces, a persistent typed spatial dataflow workspace, optional local/host capability workbench and assembly topology prototype. No real articulated physics or external graph provider yet. Earlier build remains pinned; candidate runtime validation pending.
+Explore `/guide`, `/machines`, `/pilot`, `/navigate`, `/lab`, `/pipeline`, `/routes`, `/embody` and `/ide`. Right-click application stations and machine parts for contextual controls. For a demonstration, build a rover with a crane, then compare normal and reversed steering in the cognition bench: set a target, probe twice, recruit from evidence, step and save. See the playtest instructions for the detailed sequence.
 
-## Spatial operating environment
-The game is an inhabitable spatial operating shell and application-construction environment, not merely a factory or dataflow editor. See [mission and architecture](docs/SPATIAL_OS.md). The optional [PrismPulse adapter](docs/PRISMPULSE_ADAPTER.md) adds host-side capability integration as a test of that general objective. LAB-003 game files are unchanged.
+## What exists today
 
-## LAB-006 cumulative development candidate
-[One consolidated playtest](docs/TEST_LAB_006.md): [LAB-004 desktop](docs/BUILD_004.md), [LAB-005 generic bindings](docs/BUILD_005.md), [LAB-006 constructor](docs/BUILD_006.md). These extend LAB-003 without deleting existing graph or memory data. Runtime validation pending. The candidate adds spatial application stations, persistent project resource books, native/host capability binding and bounded read monitoring, editable assembly drafts and temporary analytic pose previews. The spatial OS is the goal; this is not a host kernel, arbitrary application launcher or physics solver.
+| Area | Implemented candidate capabilities | Limits |
+|---|---|---|
+| Game | Starter inventory, crafting, tutorial and survey companion | Early laboratory sandbox |
+| Spatial IDE | Projects, resource books, placeable stations, typed panels and bindings | Books are inert; no unrestricted code execution |
+| Computation | Signal graphs, bounded packets and three-stage pipelines | Separate models and limited scopes |
+| Machinery | Editable drafts, named anchors, rover/mech/crane composition and persistent machines | Kinematic trees, not general physics, walking or riding |
+| Control | Local operation, hold-to-enable pilot and assisted navigation | Not a remote control service |
+| Cognition | Four-role recipes, adaptive steering calibration, evidence-selected memory and per-body checkpoints | Conventional baseline, not live NSR |
+| Research | Reference campaigns, intervention traces and diagnostics | Simulator results do not establish physical or neural learning |
+| IO | Optional authenticated HTTP bridge, scalar mailbox, named destinations, inspection and probe | Shared trusted token; fixed routes; loopback only |
 
-## LAB-007 candidate
-[Constructible application control panels](docs/BUILD_007.md) use explicit provider schemas rather than JSON examples as a source of typed controls. The earlier binding workbench remains available. See [architecture patterns](docs/ARCHITECTURE_PATTERNS.md) for intended ownership, resource, command, scheduling and projection contracts. Runtime validation pending.
+These are source capabilities, not a blanket assertion of runtime readiness. Earlier engine evidence and standalone tests are distinct from the recent unverified runtime integrations. The owner reported a successful earlier playtest with confusing construction; the exact tested build was not established. See [development history](docs/CHANGELOG.md).
 
-## LAB-008 cumulative candidate
-[One playtest](docs/TEST_LAB_008.md) combines LAB-006, [typed application panels](docs/BUILD_007.md) and [bounded packet execution](docs/BUILD_008.md). Development architecture is in [ARCHITECTURE_PATTERNS](docs/ARCHITECTURE_PATTERNS.md). Runtime validation pending; packet bench is session-local.
+## How we create
 
-## LAB-009 — Machines and a starter game
-[Player handbook](docs/PLAYER_HANDBOOK.md) · [Consolidated playtest](docs/TEST_LAB_009.md) · [Future vision](docs/VISION.md). The cumulative candidate adds a persistent machine workshop with rover, mech and crane templates, composition of named anchors, import from Entity constructor, in-world kinematic instances and controls, a starter inventory, five craftable construction nodes, four reusable items, nine recipes and a friendly survey companion. Open /guide or /machines. Native work requires no host. Full physics, broader world generation and engine validation are pending. Preserve existing worlds and all earlier spatial OS functionality.
+- **Deliberate:** build a valid assembly or controller with guided tools, symbolic constraints and reviewed recipes.
+- **Evolutionary:** clone a candidate, mutate or recombine its structure, evaluate descendants and retain lineage.
+- **Emergent:** let agents coordinate using local rules, environmental markers, recruitment and temporary coalitions.
 
-## Vision for the future
-An inhabitable, extensible spatial OS where you can design applications, construct and operate bodies, connect computation to sensors and actuators, and document and reproduce experiments inside the world. See [VISION.md](docs/VISION.md).
+The first has implemented foundations; the others are research tracks. A simple local rule may outperform an elaborate design, and a reliable designed controller may outperform evolution. Compare both under equal budgets and preserve useful complementary discoveries.
 
-### LAB-009 diagnostics update
-Open `/labstatus` or Session diagnostics from the desktop for current automatic results. No new dependencies or save format. See [playtest guide](docs/TEST_LAB_009.md). Our vision is an inhabited development environment where diagnostics, construction and experimentation are available inside the world.
+## Architecture direction
 
-## LAB-010 — pilot and embodied reference experiments
-[Playtest and developer contract](docs/TEST_LAB_010.md). `/pilot`, `/navigate`, `/embody`: hold-to-enable motion and deterministic sensor/actuator trials. No new dependencies or world migration. Previous LAB-009 remains available. Runtime validation pending. Vision: constructible bodies with interchangeable control and observation contracts, inside a general spatial OS.
+```mermaid
+flowchart TB
+  H[Human builders] --> S[Constructible substrate]
+  E[Evolution and swarms] --> S
+  N[NSR and symbolic researchers] --> IO[Versioned IO boundary]
+  W[External tools and web services] --> IO
+  IO --> S
+  S --> K[Identity, authority, time, budgets, evidence]
+  S --> B[Local and remote embodiments]
+  S --> P[Spatial programs and experiments]
+  B --> O[Observed outcomes]
+  P --> O
+  O --> R[Evidence and candidate library]
+  R --> S
+```
 
-## LAB-011 object exchange
-Use `/routes` for native typed transformations and opt-in durable external mailbox polling. See [object exchange setup](docs/OBJECT_EXCHANGE.md). This adds a first process-to-world-to-process data path; actual engine integration pending.
+This is the target architecture. Retain the local-first modular game and optional providers. The trusted runtime validates resources and authority; mutable candidate structures compete above it. Keep mechanical, computational and social networks distinct. Never permit experiments to silently rewrite the trusted runtime, installed code or permissions.
 
-## LAB-012 — integrated routing playtest
-[Install and test](docs/TEST_LAB_012.md) · [Object exchange](docs/OBJECT_EXCHANGE.md). Native /pipeline composes three typed operations with intermediate traces; external /routes retains its fixed transformation semantics. Added exact-ID mailbox inspection and an opt-in end-to-end probe. Nine standalone pipeline checks passed; actual Luanti and host roundtrip pending. Vision: an inhabitable computational environment, with physical and logical routing composed under shared contracts.
+See [architecture patterns](docs/ARCHITECTURE_PATTERNS.md), [spatial OS mission](docs/SPATIAL_OS.md) and [Emergent Spatial Cognition](docs/EMERGENT_SPATIAL_COGNITION.md).
 
-## LAB-013 — Guided discovery and cognition composites
-New-player tutorial, /build guided body and attachment selection, /cognition inspectable sensor-memory-policy-actuator loop with bounded steering calibration. See [playtest guide](docs/TEST_LAB_013.md). Native-only reference composite, not live NSR. Existing advanced tools preserved. Vision: a world that teaches users to construct and investigate their own embodied computational organisms.
+## Connected research ecosystem
 
-## LAB-014 — Research nursery
-Typed four-role composite recipes, evidence-driven selection of a fixed or adaptive memory component, and /nursery with 64 reproducible reference trials. /cognition can recruit from actual kinematic turn evidence. [Playtest](docs/TEST_LAB_014.md) · [Standalone evidence](docs/evidence/LAB-014-preflight.md). Not yet an NSR neural controller. Vision: an extensible world in which embodied computational composites can be built, compared and refined from evidence.
+| Participant | Intended contribution |
+|---|---|
+| [NeuromorphicScheduleReasoner](https://github.com/Troy-Osborne/NeuromorphicScheduleReasoner) | Functional composites, learning, scheduling and controller proposals |
+| SWI-Prolog HTTP services | Symbolic reasoning, constraints and evidence |
+| Trogramming website | Dashboards, collaboration and authorised supervision |
+| PrismPulse | Visual signals and feedback instruments |
+| [VTuber Animation Engine](https://github.com/Troy-Osborne/VTuber-Animation-Engine) | Pose, expression and gesture interfaces |
+| [Octonion Spaceflight](https://github.com/Troy-Osborne/Octonion_Spaceflight) | Alternative worlds and embodiments |
 
-## LAB-015 — Persistent minds
-Explicit per-body cognitive checkpoints, validated restoration across sessions, separate working reset, and automatic archive diagnostics. [Morning playtest](docs/TEST_LAB_015.md). 12 standalone archive assertions passed; actual engine persistence awaits playtest. No autonomous movement or live NSR integration.
+These are integration objectives, not a deployed connected ecosystem. Begin with the [bridge](docs/BRIDGE_V1.md), [object exchange](docs/OBJECT_EXCHANGE.md) and [PrismPulse adapter](docs/PRISMPULSE_ADAPTER.md). Share observable contracts only where semantics, timing, units and authority match.
+
+The future NSR research loop exports pinned experiments, evaluates bounded candidates, returns evidence and artifacts, then independently reviews and stages approved changes. The live game is never an unattended code-write target.
+
+## Roadmap
+
+| Era | Focus |
+|---|---|
+| LAB-016–018 | Common IO, identity, reusable formspecs, manifests and showcase vehicles |
+| LAB-019–022 | Independent minds and bodies, supervised telepresence and teleoperation |
+| LAB-023–027 | Mutation, recombination, lineage and reproducible selection |
+| LAB-028–032 | Swarms, environmental signals, docking and collective construction |
+| LAB-033–037 | NSR controllers, remote reflexes, telecommuting and delegation |
+| LAB-038–045 | External research, reviewed artifacts, staging and rollback |
+| Beyond | Self-organising habitats and constructible computational societies |
+
+Planning ranges, not delivery dates. Independent tracks may overlap; promotion requires evidence. [Detailed roadmap and acceptance gates](docs/ROADMAP.md).
+
+## Developer orientation
+
+- `games/luanti_ide_lab/` — custom game and native Lua mods.
+- `bridge/` — optional Python host and mailbox adapters.
+- `luanti/luanti_ide/` — earlier standalone integration mod.
+- `tests/` — standalone and host tests.
+- `tools/` — Windows setup and log analysis.
+- `docs/` — player guides, architecture, experiments and evidence.
+
+Keep mod security enabled. The existing shared-token bridge is trusted and loopback-only; destination labels are not separate accounts. Do not expose it publicly or store tokens in resource books. Remote deployments need a separate authenticated authority boundary.
+
+Use the [automatic-first testing policy](docs/AUTOMATIC_TESTING.md), back up worlds, and share redacted debug logs after a normal exit and restart. Missing checks are not passes.
+
+## Vision
+
+Build a world where people and computational entities can invent machines, inhabit them, share their capabilities, construct larger organisations, and discover useful new ways of working together.
+
+We do not want to prescribe every form of intelligence. We want to create the conditions under which new forms of computational organisation can emerge, be challenged, preserved and recombined.

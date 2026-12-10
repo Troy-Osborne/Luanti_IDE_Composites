@@ -37,3 +37,12 @@ D. Physical constructor: persistent part IDs, anchor frames, mechanical network 
 E. Symbolic and experimental: restricted predicate/code books, explicit evidence/provenance, possible-world overlays and authorized controller proposals. Gate: replay a recorded experiment, compare local/external provider, distinguish observed vs inferred facts.
 F. Process management: declared host task definitions, bounded jobs, stdout/result capture, explicit cancellation, read-only discovery and per-capability authorization. Gate: failed worker cannot block UI or consume inputs silently.
 These tracks proceed concurrently in isolated modules, merge with independent diagnostics, and ship in cumulative builds. Current implementations are partial. Prefer vertical slices that demonstrate cross-role workflows over isolated demos.
+
+
+## 6. Emergent Spatial Cognition extension (target)
+
+The [new research direction](EMERGENT_SPATIAL_COGNITION.md) extends local-first modularity. Stable authority and validation govern mutable candidate data. Deliberate designs, evolution and swarms compete above the boundary. Preserve lineage and counterexamples; do not force all networks into trees.
+
+Separate cognitive identity, body identity, execution placement, task ownership and control lease. Existing checkpoints remain body-specific evidence. Remote control requires scoped expiring authority, receiver-side deadline/revision validation, fencing, arbitration, revocation and safe fallback. Delegation conveys only explicit rights.
+
+Begin with pure finite experiments and a real second IO consumer rather than speculative generalisation. Candidate code never silently changes the live runtime. See the [roadmap](ROADMAP.md) for acceptance gates.

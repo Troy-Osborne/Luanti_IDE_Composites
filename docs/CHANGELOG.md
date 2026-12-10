@@ -1,0 +1,18 @@
+# Development history and evidence
+
+The [previous cumulative README](https://github.com/Troy-Osborne/Luanti_IDE_Composites/blob/a1889fa82430a027aad77dc62d3e48bea2d2875f/README.md) is retained in Git history.
+
+| Stage | Scope | Evidence or instructions |
+|---|---|---|
+| S00–S01 | Foundation and memory | [S00](evidence/S00-001.md), [S01](evidence/S01-002.md) |
+| S02–003 | Interfaces, signal graphs, topology | [LAB-003](TEST_LAB_003.md) |
+| 004–006 | Desktop, bindings, constructor | [LAB-006](TEST_LAB_006.md) |
+| 007–008 | Typed panels and packets | [LAB-008](TEST_LAB_008.md) |
+| 009 | Machines, game and diagnostics | [LAB-009](TEST_LAB_009.md) |
+| 010 | Pilot and reference embodiment | [LAB-010](TEST_LAB_010.md) |
+| 011–012 | Mailbox and pipeline | [LAB-012](TEST_LAB_012.md), [exchange](OBJECT_EXCHANGE.md) |
+| 013 | Tutorial, guided construction, cognition | [LAB-013](TEST_LAB_013.md) |
+| 014 | Typed recipes and 64 reference trials | [LAB-014](TEST_LAB_014.md) |
+| 015 | Persistent per-body cognitive checkpoints | [LAB-015](TEST_LAB_015.md) |
+
+Standalone assertions, simulated trials, actual engine checks and human usability confirmations are different evidence categories. Recent engine integrations remain incompletely verified. The Emergent Spatial Cognition documentation revision introduces no executable changes or new test claims.

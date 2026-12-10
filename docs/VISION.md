@@ -9,3 +9,10 @@ The LAB-008 component guide (pages 1, 5, 6 and 7) establishes four coexisting ro
 6. Embodied cognition: reversible experiment scenarios, sensors and actuators, external or native neural/Prolog controllers, repeatable dynamics, trace-derived hypotheses and reviewed construction. Build friendly experimental organisms with local constraints; no automatic unrestricted world/host modification.
 ## Release rule
 Every cumulative build retains a usable native path, an in-world handbook, plain-language release notes, reproducible automatic tests, limitations, and a vision for the future. Do not block parallel independent work on visual confirmation; do not claim unexecuted tests passed. New features need accessible introductory workflows and help for off-path exploration. Preserve existing saved objects and pinned recovery builds. 
+
+
+## Emergent Spatial Cognition
+
+Let designed and discovered forms of organisation coexist. Preserve useful complementary specialisations through mutation, recombination, developmental growth and local interaction. Allow future minds to select compatible bodies, experience remote observations, delegate work and join collective embodiments without losing individual identities. Keep control, execution and identity separate.
+
+Teach through approachable construction and research missions, and offer advanced tools to discover new mechanisms. External projects contribute independently evaluated evidence and reviewed artifacts. The world remains under explicit authority. See [research direction](EMERGENT_SPATIAL_COGNITION.md) and [roadmap](ROADMAP.md). These are aspirations, not present capabilities.
