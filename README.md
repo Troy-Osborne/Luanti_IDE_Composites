@@ -71,3 +71,6 @@ Use `/routes` for native typed transformations and opt-in durable external mailb
 
 ## LAB-012 — integrated routing playtest
 [Install and test](docs/TEST_LAB_012.md) · [Object exchange](docs/OBJECT_EXCHANGE.md). Native /pipeline composes three typed operations with intermediate traces; external /routes retains its fixed transformation semantics. Added exact-ID mailbox inspection and an opt-in end-to-end probe. Nine standalone pipeline checks passed; actual Luanti and host roundtrip pending. Vision: an inhabitable computational environment, with physical and logical routing composed under shared contracts.
+
+## LAB-013 — Guided discovery and cognition composites
+New-player tutorial, /build guided body and attachment selection, /cognition inspectable sensor-memory-policy-actuator loop with bounded steering calibration. See [playtest guide](docs/TEST_LAB_013.md). Native-only reference composite, not live NSR. Existing advanced tools preserved. Vision: a world that teaches users to construct and investigate their own embodied computational organisms.

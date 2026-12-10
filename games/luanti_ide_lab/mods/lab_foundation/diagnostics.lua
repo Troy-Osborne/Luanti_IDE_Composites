@@ -12,7 +12,8 @@ local expected={
  {"WORLD","auto_summary","Game content"},{"MACHINES","restart_digest","Machine restart (if saved)"},
  {"EMBODIMENT","auto_summary","Embodied controller baseline"},
  {"ROUTES","auto_summary","Object routing"},
- {"PIPELINE","auto_summary","Local pipeline composition"}
+ {"PIPELINE","auto_summary","Local pipeline composition"},
+ {"COGNITION","auto_summary","Cognition composite calibration"}
 }
 local function key(s,e) return s.."/"..e end
 function M.new()

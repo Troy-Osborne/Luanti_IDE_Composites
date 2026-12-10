@@ -1,0 +1,14 @@
+# LAB-013: guided discovery and cognition composites
+Cumulative candidate. Previous pin f9f7bee404207f857f14d7b0d0450c1ce0855216. Back up worlds, close Luanti, extract and run Update_Lab.bat or Install_Lab.bat. No new native dependencies. Existing world format retained.
+
+## New player journey
+The five-page tutorial opens on first entry (including existing players who have not seen it), after 16 seconds. Finish/skip suppresses future auto-opening; Continue later resumes at the last page on rejoin. /tutorial always reopens it. Activities jump directly into the appropriate tool; tutorial completion is not falsely recorded as experiment completion. /build offers a rover, mech or crane and optional rover-mounted crane. Save design, face clear level space, Deploy. Identical guided designs can be reused; machine library limits still apply. Right-click a body for advanced controls. /machines and Entity constructor retain their existing functionality.
+
+## Cognition bench
+Open /cognition, select a nearby deployed body, choose adaptive or fixed calibration memory and seek or idle policy. Set target ahead; Probe turn twice. Adaptive memory needs two consistent observations to select normal/reversed steering. Decision step performs at most one checked movement; no background autonomous movement. Turn on Reverse steering to intervene on actuator mapping, reset memory, probe twice and compare. A fixed policy does not compensate for reverse steering. The model learns a bounded sign hypothesis from measured yaw changes, not a neural network or general intelligence. Observations are actual saved kinematic poses, not measured real physics. The composite has four typed roles and three links; only predefined choices are supported, not a general circuit editor. Session memory resets when leaving, changing body or explicitly resetting. A full experiment needs repeated conditions and independent evaluation. No remote mutation rights, no NSR connection yet. Existing /embody reference experiments remain.
+
+## Automated tests
+texlua tests/test_cognition.lua; in-game /labstatus reports COGNITION selftests, along with existing checks. Runtime callbacks, forms and tutorial usability await engine playtest. No assertion that the user's earlier playtest proves this new release. Try /build and /cognition, restart, send debug.txt if convenient.
+
+## Vision
+A tutorial should become an explorable apprenticeship. Each physical composite exposes typed sensory, memory, processing and action ports; recruit compatible modules, observe predictions and outcomes, compare learned against proven behaviours, and ultimately hand supervised control to NSR. Extend this to arbitrary bodies, reusable learned composites and world-based causal research while preserving human oversight and explicit authority.

@@ -461,3 +461,56 @@ mt.register_on_mods_loaded(function()
     report("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
     for _,r in ipairs(drive.campaign()) do report("reference_trial_summary",r) end
 end)
+
+
+-- Guided workbench uses the same validation, durable records and checked motion.
+function lab_machines.guided_create(name,kind,addon)
+    if not allowed(name) or not ready then return nil,"unavailable" end
+    local b,why=model.preset(kind)
+    if not b then return nil,why end
+    local title=kind
+    if addon=="crane" then
+        if kind~="rover" then return nil,"crane_mount_requires_rover" end
+        b,why=model.compose(b,model.preset("crane"),"core","rear_mount","bottom","crane")
+        if not b then return nil,why end
+        title="Mobile crane"
+    elseif addon~="none" then return nil,"unknown_addon" end
+    -- Reuse an identical guided design instead of filling the design library.
+    for k,d in pairs(db.designs) do
+        if d.title=="Guided "..title then
+            -- JSON key ordering is not a reliable identity; compare recursively.
+            local function same(a,c)
+                if type(a)~=type(c) then return false end
+                if type(a)~="table" then return a==c end
+                for x,v in pairs(a) do if not same(v,c[x]) then return false end end
+                for x in pairs(c) do if a[x]==nil then return false end end
+                return true
+            end
+            if same(d.blueprint,b) then return k,"Existing matching design reused." end
+        end
+    end
+    return add_design(b,"Guided "..title)
+end
+function lab_machines.guided_deploy(name,id)
+    if not allowed(name) or not ready then return nil,"unavailable" end
+    return deploy(name,id)
+end
+function lab_machines.nearby(name)
+    local out={}
+    if not allowed(name) or not ready then return out end
+    local p=mt.get_player_by_name(name):get_pos()
+    for id,m in pairs(db.machines) do
+        if vector.distance(p,m.position)<=12 then out[#out+1]={id=id,title=db.designs[m.design].title} end
+    end
+    table.sort(out,function(a,b)return a.id<b.id end);return out
+end
+function lab_machines.guided_step(name,id,revision,action)
+    if not allowed(name) or not ready or pilots[name] then return nil,"release_pilot_first_or_unavailable" end
+    if action~="forward" and action~="back" and action~="left" and action~="right" then return nil,"invalid_action" end
+    return operate(name,id,revision,action)
+end
+function lab_machines.goal_observation(name,id,goal)
+    local o,why=lab_machines.observe(name,id)
+    if not o then return nil,why end
+    return drive.observe(o.position,o.yaw,goal)
+end
