@@ -10,7 +10,7 @@ local expected={
  {"PANELS","auto_summary","Control panels"},{"PACKETS","auto_summary","Packet execution"},
  {"MACHINES","auto_summary","Machine model"},{"MACHINES","engine_projection","Machine projection"},
  {"WORLD","auto_summary","Game content"},{"MACHINES","restart_digest","Machine restart (if saved)"},
- {"EMBODIMENT","auto_summary","Embodied controller baseline"}
+ {"EMBODIMENT","auto_summary","Embodied controller baseline"},{"ROUTER","auto_summary","Object routing"}
 }
 local function key(s,e) return s.."/"..e end
 function M.new()
