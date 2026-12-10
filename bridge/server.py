@@ -3,6 +3,7 @@ import argparse
 import hmac
 import json
 import os
+import sqlite3
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from .capabilities import make_registry
@@ -59,7 +60,7 @@ def make_server(token, registry, port=8765):
                 json.dumps(result, allow_nan=False)
             except (ValueError, TypeError, RecursionError):
                 return self.fail(400, "invalid input or capability request")
-            except (OSError, RuntimeError):
+            except (OSError, RuntimeError, sqlite3.Error):
                 return self.fail(400, "workspace or host operation failed")
             self.reply(200, {"ok": True, "result": result})
 

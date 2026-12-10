@@ -7,7 +7,7 @@ local session=tostring(os.time()).."-"..mt.get_us_time()
 local seq=0
 local function allowed(name) return mt.is_singleplayer() and mt.get_player_by_name(name)~=nil end
 local function log(event,d)
-    seq=seq+1;d=d or {};d.build="LAB-010";d.stage="WORLD";d.session=session;d.seq=seq;d.event=event
+    seq=seq+1;d=d or {};d.build="LAB-011";d.stage="WORLD";d.session=session;d.seq=seq;d.event=event
     mt.log("action","[IDE-LAB] "..mt.write_json(d))
     if lab_diagnostics then lab_diagnostics.record(d) end
 end
@@ -90,7 +90,8 @@ local items={
     console={"Desktop console","#7855A5",function(name) lab_desktop.open(name) end},
     wrench={"Engineer wrench","#D7A748",function(name) lab_machines.open(name) end},
     handbook={"Player handbook","#4CA5BA",function(name) guide(name,1) end},
-    beacon={"Survey beacon","#6DCEC0",summon}
+    beacon={"Survey beacon","#6DCEC0",summon},
+    transceiver={"Object transceiver","#28B5B5",function(name) lab_router.open(name) end}
 }
 for k,s in pairs(items) do
     mt.register_craftitem("lab_world:"..k,{description=s[1],inventory_image=texture(s[2]),stack_max=1,on_use=use(s[3]),on_secondary_use=use(s[3])})
@@ -105,7 +106,8 @@ local recipes={
     {output="lab_world:console",recipe={{F},{P}}},
     {output="lab_world:wrench",recipe={{P},{F}}},
     {output="lab_world:handbook",recipe={{G},{P}}},
-    {output="lab_world:beacon",recipe={{L},{F}}}
+    {output="lab_world:beacon",recipe={{L},{F}}},
+    {output="lab_world:transceiver",recipe={{L},{P}}}
 }
 for _,r in ipairs(recipes) do mt.register_craft(r) end
 local function inventory(player)
@@ -116,7 +118,7 @@ local function inventory(player)
     if inv:get_size("craftpreview")<1 then inv:set_size("craftpreview",1) end
     player:set_inventory_formspec("formspec_version[4]size[12,10]"..
         "label[0.5,0.4;Spatial OS | Inventory and fabrication]"..
-        "button[0.5,1;3,0.8;lab_os;Desktop]button[3.8,1;3,0.8;lab_machine;Machines]button[7.1,1;3,0.8;lab_guide;Handbook]"..
+        "button[0.5,1;2.5,0.8;lab_os;Desktop]button[3.2,1;2.5,0.8;lab_machine;Machines]button[5.9,1;2.5,0.8;lab_guide;Handbook]button[8.6,1;2.7,0.8;lab_router;Router]"..
         "list[current_player;craft;0.5,2.1;3,3;]label[4.4,3;Craft result]list[current_player;craftpreview;4.5,3.5;1,1;]"..
         "label[0.5,5.25;Inventory]list[current_player;main;0.5,5.7;8,4;]listring[current_player;main]listring[current_player;craft]")
     local meta=player:get_meta()
@@ -138,7 +140,7 @@ mt.register_on_joinplayer(function(player)
     if not mt.is_singleplayer() then return end
     inventory(player)
     local name=player:get_player_name()
-    mt.after(13,function() if allowed(name) then mt.chat_send_player(name,"Welcome to LAB-010. /guide for help, /machines for construction, /embody for experiments, /labstatus for automatic results.") end end)
+    mt.after(13,function() if allowed(name) then mt.chat_send_player(name,"Welcome to LAB-011. /guide for help, /machines for construction, /embody for experiments, /router for object transport, /labstatus for automatic results.") end end)
 end)
 mt.register_on_player_receive_fields(function(player,form,f)
     local name=player:get_player_name()
@@ -146,7 +148,8 @@ mt.register_on_player_receive_fields(function(player,form,f)
     if form=="" then
         if f.lab_os then lab_desktop.open(name);return true
         elseif f.lab_machine then lab_machines.open(name);return true
-        elseif f.lab_guide then guide(name,1);return true end
+        elseif f.lab_guide then guide(name,1);return true
+        elseif f.lab_router then lab_router.open(name);return true end
         return false
     end
     if form:sub(1,16)~="lab_world:guide:" then return false end
@@ -161,7 +164,7 @@ mt.register_on_player_receive_fields(function(player,form,f)
 end)
 mt.register_on_leaveplayer(function(player) local n=player:get_player_name();forms[n]=nil;dismiss(n) end)
 mt.register_on_mods_loaded(function()
-    local tests={guide=#pages==10,items=true,recipes=true}
+    local tests={guide=#pages==11,items=true,recipes=true}
     for k in pairs(specs) do if not mt.registered_nodes["lab_world:"..k] then tests.items=false end end
     for k in pairs(items) do if not mt.registered_items["lab_world:"..k] then tests.items=false end end
     for _,r in ipairs(recipes) do
@@ -194,7 +197,7 @@ local function status(name)
  log("status_open",{});status_forms[name]=form
  mt.show_formspec(name,form,"formspec_version[4]size[15,12]"..
   "label[0.5,0.4;Spatial OS | Session diagnostics]"..
-  "label[0.5,1.1;"..esc("Engine "..mt.get_version().string.." | LAB-010 diagnostics").."]"..
+  "label[0.5,1.1;"..esc("Engine "..mt.get_version().string.." | LAB-011 diagnostics").."]"..
   "textlist[0.5,1.7;14,8.3;results;"..table.concat(lines,",")..";1;false]"..
   "label[0.5,10.25;Pending means not yet reported. First-boot persistence needs a restart.]"..
   "button[0.5,11;3,0.8;refresh;Refresh]button[3.8,11;3,0.8;desktop;Desktop]button_exit[11.3,11;3.2,0.8;close;Close]")
