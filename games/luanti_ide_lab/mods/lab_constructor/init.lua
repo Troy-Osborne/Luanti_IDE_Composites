@@ -17,6 +17,7 @@ local session=tostring(os.time()).."-"..mt.get_us_time();local seq=0;local forms
 local function log(event,d)
     seq=seq+1;d=d or {};d.build="LAB-006";d.stage="CONSTRUCTOR";d.session=session;d.seq=seq;d.event=event
     mt.log("action","[IDE-LAB] "..mt.write_json(d))
+    if lab_diagnostics then lab_diagnostics.record(d) end
 end
 local function allowed(name) return mt.is_singleplayer() and mt.get_player_by_name(name)~=nil end
 local function get(k) if not drafts[k] then drafts[k]=model.new() end;return drafts[k] end

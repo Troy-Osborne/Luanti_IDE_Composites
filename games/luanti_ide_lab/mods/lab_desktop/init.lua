@@ -17,6 +17,7 @@ local esc=mt.formspec_escape
 local function log(event,data)
     seq=seq+1;data=data or {};data.stage="DESKTOP";data.build="LAB-004+";data.session=session;data.seq=seq;data.event=event
     mt.log("action","[IDE-LAB] "..mt.write_json(data))
+    if lab_diagnostics then lab_diagnostics.record(data) end
 end
 local function save()
     if not ready then return false end

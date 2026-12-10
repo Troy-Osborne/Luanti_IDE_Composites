@@ -11,6 +11,7 @@ local seq=0
 local function log(event,d)
     seq=seq+1;d=d or {};d.stage="MACHINES";d.build="LAB-009";d.session=session;d.seq=seq;d.event=event
     mt.log("action","[IDE-LAB] "..mt.write_json(d))
+    if lab_diagnostics then lab_diagnostics.record(d) end
 end
 local function count(t) local c=0 for _ in pairs(t) do c=c+1 end return c end
 local function copy(v) if type(v)~="table" then return v end local c={} for k,x in pairs(v) do c[k]=copy(x) end return c end

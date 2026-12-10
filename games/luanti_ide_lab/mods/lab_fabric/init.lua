@@ -21,6 +21,7 @@ local function log(stage,event,data)
     sequences[stage]=(sequences[stage] or 0)+1;data=data or {}
     data.build,data.stage,data.session,data.seq,data.event="LAB-003",stage,session,sequences[stage],event
     mt.log("action","[IDE-LAB] "..mt.write_json(data))
+    if lab_diagnostics then lab_diagnostics.record(data) end
 end
 local raw=storage:get_string("workspace")
 local previous_digest=storage:get_string("shutdown_digest")

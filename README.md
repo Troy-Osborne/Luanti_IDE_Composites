@@ -59,3 +59,6 @@ The game is an inhabitable spatial operating shell and application-construction 
 
 ## Vision for the future
 An inhabitable, extensible spatial OS where you can design applications, construct and operate bodies, connect computation to sensors and actuators, and document and reproduce experiments inside the world. See [VISION.md](docs/VISION.md).
+
+### LAB-009 diagnostics update
+Open `/labstatus` or Session diagnostics from the desktop for current automatic results. No new dependencies or save format. See [playtest guide](docs/TEST_LAB_009.md). Our vision is an inhabited development environment where diagnostics, construction and experimentation are available inside the world.

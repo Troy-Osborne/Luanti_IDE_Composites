@@ -18,6 +18,7 @@ local function log(event, data)
     data = data or {}
     data.build, data.stage, data.session, data.seq, data.event = BUILD, "S01", session, seq, event
     mt.log("action", "[IDE-LAB] " .. mt.write_json(data))
+    if lab_diagnostics then lab_diagnostics.record(data) end
 end
 local function check(id, success)
     -- A failure remains visible for this session even if a later retry succeeds.

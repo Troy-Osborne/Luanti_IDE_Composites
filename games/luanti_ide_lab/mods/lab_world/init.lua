@@ -9,6 +9,7 @@ local function allowed(name) return mt.is_singleplayer() and mt.get_player_by_na
 local function log(event,d)
     seq=seq+1;d=d or {};d.build="LAB-009";d.stage="WORLD";d.session=session;d.seq=seq;d.event=event
     mt.log("action","[IDE-LAB] "..mt.write_json(d))
+    if lab_diagnostics then lab_diagnostics.record(d) end
 end
 local function guide(name,index)
     if not allowed(name) then return end
@@ -137,7 +138,7 @@ mt.register_on_joinplayer(function(player)
     if not mt.is_singleplayer() then return end
     inventory(player)
     local name=player:get_player_name()
-    mt.after(13,function() if allowed(name) then mt.chat_send_player(name,"Welcome to LAB-009. /guide opens the handbook; /machines builds rovers, mechs and cranes. Inventory has crafting and app shortcuts.") end end)
+    mt.after(13,function() if allowed(name) then mt.chat_send_player(name,"Welcome to LAB-009. /guide for help, /machines for construction, /labstatus for automatic test results.") end end)
 end)
 mt.register_on_player_receive_fields(function(player,form,f)
     local name=player:get_player_name()
@@ -174,3 +175,42 @@ mt.register_on_mods_loaded(function()
     local p,n=0,0;for k,v in pairs(tests) do n=n+1;if v then p=p+1 end;log("auto_check",{id=k,status=v and "PASS" or "FAIL"}) end
     log("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
 end)
+
+
+-- Read-only dashboard of already reported automatic results.
+local status_forms={}
+local function status(name)
+ if not allowed(name) then return end
+ local rows=lab_diagnostics and lab_diagnostics.snapshot() or {}
+ local lines={}
+ for _,r in ipairs(rows) do
+  local line=r.label..": "..r.status
+  if r.passed~=nil then line=line.." ("..r.passed.."/"..r.required..")" end
+  if r.prior_failure and r.status~="FAIL" then line=line.." [earlier failure]" end
+  if r.manual then line=line.." | UI confirmed" end
+  lines[#lines+1]=esc(line)
+ end
+ local form="lab_world:status:"..session..":"..(seq+1)
+ log("status_open",{});status_forms[name]=form
+ mt.show_formspec(name,form,"formspec_version[4]size[15,12]"..
+  "label[0.5,0.4;Spatial OS | Session diagnostics]"..
+  "label[0.5,1.1;"..esc("Engine "..mt.get_version().string.." | LAB-009 diagnostics update").."]"..
+  "textlist[0.5,1.7;14,8.3;results;"..table.concat(lines,",")..";1;false]"..
+  "label[0.5,10.25;Pending means not yet reported. First-boot persistence needs a restart.]"..
+  "button[0.5,11;3,0.8;refresh;Refresh]button[3.8,11;3,0.8;desktop;Desktop]button_exit[11.3,11;3.2,0.8;close;Close]")
+end
+lab_desktop.register("diagnostics","Session diagnostics","Read the automatic results already reported by this session.",function(name) status(name);return true end)
+mt.register_chatcommand("labstatus",{description="View current automatic test results",func=function(name)
+ if not allowed(name) then return false,"Local singleplayer only." end
+ status(name);return true
+end})
+mt.register_on_player_receive_fields(function(player,form,f)
+ if form:sub(1,17)~="lab_world:status:" then return false end
+ local name=player:get_player_name()
+ if not allowed(name) or status_forms[name]~=form then return true end
+ if f.quit then status_forms[name]=nil
+ elseif f.refresh then status(name)
+ elseif f.desktop then status_forms[name]=nil;mt.close_formspec(name,form);lab_desktop.open(name) end
+ return true
+end)
+mt.register_on_leaveplayer(function(player) status_forms[player:get_player_name()]=nil end)

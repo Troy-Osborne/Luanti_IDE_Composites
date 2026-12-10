@@ -1,5 +1,8 @@
 -- Stage 00 regression harness retained in S01. No external services, no HTTP, no world-mod dependencies.
 local mt = minetest
+local diagnostics=dofile(mt.get_modpath(mt.get_current_modname()).."/diagnostics.lua")
+local diagnostic_session=diagnostics.new()
+lab_diagnostics={record=diagnostic_session.record,snapshot=diagnostic_session.snapshot}
 local BUILD = "LAB-003"
 local storage = mt.get_mod_storage()
 local boot = storage:get_int("boot_count") + 1
@@ -18,6 +21,7 @@ local function emit(event, data)
     data.session = session
     data.seq = sequence
     mt.log("action", "[IDE-LAB] " .. mt.write_json(data))
+    if data.stage then diagnostic_session.record(data) end
 end
 
 local function check(name, passed, detail)

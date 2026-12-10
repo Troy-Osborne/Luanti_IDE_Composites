@@ -19,6 +19,7 @@ local function log(event,data)
     data=data or {}
     data.build,data.stage,data.session,data.seq,data.event="LAB-003","S02",session,seq,event
     mt.log("action","[IDE-LAB] "..mt.write_json(data))
+    if lab_diagnostics then lab_diagnostics.record(data) end
 end
 local function locate(id,actor,kind)
     local p=positions[id]

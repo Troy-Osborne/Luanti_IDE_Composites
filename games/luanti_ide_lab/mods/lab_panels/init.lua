@@ -26,6 +26,7 @@ local pending={}
 local function log(event,d)
     seq=seq+1;d=d or {};d.stage="PANELS";d.build="LAB-007";d.session=session;d.seq=seq;d.event=event
     mt.log("action","[IDE-LAB] "..mt.write_json(d))
+    if lab_diagnostics then lab_diagnostics.record(d) end
 end
 local function allowed(name) return mt.is_singleplayer() and mt.get_player_by_name(name)~=nil end
 local function save()
@@ -55,7 +56,7 @@ end
 local function result_text(k)
     local r=results[k];if not r then return "No invocation yet." end
     local ok,s=pcall(mt.write_json,r.value,true)
-    return r.status.." | "..(ok and s or ""):sub(1,8000)
+    return r.status.." | "..(ok and type(s)=="string" and s or ""):sub(1,8000)
 end
 local function show(name,k,message)
     if not allowed(name) then return end

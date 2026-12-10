@@ -9,3 +9,6 @@ Expected MACHINE suite (stage MACHINES) 12 checks: 11 tested pure checks, one ac
 See PLAYER_HANDBOOK.md and evidence/LAB-009-preflight.md. 
 
 An additional engine_projection check creates and moves a disposable six-part rover in clear loaded space and removes its projections, without saving the fixture. INCOMPLETE means no safe clear space was available. The machine restart digest checks saved data across a normal shutdown; projection_restored reports a near-player recreation. Recipe diagnostics report all nine recipes separately. No claim of physical dynamics or crash atomicity.
+
+## Diagnostics update
+Open `/labstatus` or Session diagnostics in the desktop after startup. Refresh displays already reported automatic summaries; it does not rerun suites or infer missing results. Earlier failures remain flagged; UI confirmation is separate. The debug log remains the detailed evidence. No new storage or migration. Machine restart is pending on a fresh world. The new view and its regression test have not yet been executed. Return debug.txt after the same two-boot playtest.

@@ -23,6 +23,7 @@ local esc=mt.formspec_escape
 local function log(event,data)
     seq=seq+1;data=data or {};data.build="LAB-005+";data.stage="BINDINGS";data.session=session;data.seq=seq;data.event=event
     mt.log("action","[IDE-LAB] "..mt.write_json(data))
+    if lab_diagnostics then lab_diagnostics.record(data) end
 end
 local function allowed(name) return mt.is_singleplayer() and mt.get_player_by_name(name)~=nil end
 local function save()
