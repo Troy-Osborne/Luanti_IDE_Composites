@@ -65,3 +65,6 @@ Open `/labstatus` or Session diagnostics from the desktop for current automatic 
 
 ## LAB-010 — pilot and embodied reference experiments
 [Playtest and developer contract](docs/TEST_LAB_010.md). `/pilot`, `/navigate`, `/embody`: hold-to-enable motion and deterministic sensor/actuator trials. No new dependencies or world migration. Previous LAB-009 remains available. Runtime validation pending. Vision: constructible bodies with interchangeable control and observation contracts, inside a general spatial OS.
+
+## LAB-011 object exchange
+Use `/routes` for native typed transformations and opt-in durable external mailbox polling. See [object exchange setup](docs/OBJECT_EXCHANGE.md). This adds a first process-to-world-to-process data path; actual engine integration pending.
