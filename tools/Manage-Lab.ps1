@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $source = Join-Path $repo 'games\luanti_ide_lab'
 $gameId = 'luanti_ide_lab'
-$build = 'LAB-015'
+$build = 'LAB-016'
 $logDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'LuantiIDE\setup-logs'
 [void][IO.Directory]::CreateDirectory($logDir)
 $prior = Get-ChildItem -LiteralPath $logDir -Filter '*.jsonl' -File |
@@ -244,7 +244,7 @@ try {
     }
     Write-Event 'success' 'Installed and verified against source file inventory and SHA-256 hashes.'
     Write-Host 'Success. Open Luanti and select Luanti IDE Lab.'
-    Write-Host 'For this build, follow docs\TEST_LAB_015.md.'
+    Write-Host 'For this build, follow docs\TEST_LAB_016.md.'
     exit 0
 } catch {
     $message = $_.Exception.Message

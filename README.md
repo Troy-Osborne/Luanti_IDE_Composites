@@ -18,9 +18,9 @@ This is a research direction, not a claim of general intelligence, consciousness
 
 ## Start playing
 
-**Current cumulative game candidate: LAB-015 — Persistent Minds.**
+**Current cumulative game candidate: LAB-016 — Showcase Fleet.**
 
-[Download the pinned game](https://github.com/Troy-Osborne/Luanti_IDE_Composites/archive/a1889fa82430a027aad77dc62d3e48bea2d2875f.zip) · [Playtest](docs/TEST_LAB_015.md) · [Windows setup](docs/SETUP_TOOLS.md)
+[Download main ZIP](https://github.com/Troy-Osborne/Luanti_IDE_Composites/archive/refs/heads/main.zip) · [Playtest](docs/TEST_LAB_016.md) · [Windows setup](docs/SETUP_TOOLS.md)
 
 1. Install [Luanti](https://www.luanti.org/downloads/), extract the repository ZIP, and locate the user data directory from About.
 2. Back up worlds and close Luanti. Run `Install_Lab.bat` for a fresh installation or `Update_Lab.bat` for an existing game. Review the exact target before confirming.
@@ -32,13 +32,14 @@ Native play requires no Python, Prolog or remote server. The setup tools install
 | Command | What you can do |
 |---|---|
 | `/tutorial` | Resume the guided introduction |
+| `/fleet` | Build and operate four new showcase composites |
 | `/build` | Select a body and compatible attachment, save and deploy |
 | `/cognition` | Calibrate a nearby body's steering, recruit a controller and save its mind checkpoint |
 | `/nursery` | Compare deterministic cognition experiments |
 | `/os` | Open the spatial desktop and applications |
 | `/labstatus` | Read automatic test results |
 
-Explore `/guide`, `/machines`, `/pilot`, `/navigate`, `/lab`, `/pipeline`, `/routes`, `/embody` and `/ide`. Right-click application stations and machine parts for contextual controls. For a demonstration, build a rover with a crane, then compare normal and reversed steering in the cognition bench: set a target, probe twice, recruit from evidence, step and save. See the playtest instructions for the detailed sequence.
+Explore `/guide`, `/machines`, `/pilot`, `/navigate`, `/lab`, `/pipeline`, `/routes`, `/embody` and `/ide`. Right-click application stations and machine parts for contextual controls. For a demonstration, use /fleet to deploy a segmented landship or crane crawler, then compare normal and reversed steering in the cognition bench: set a target, probe twice, recruit from evidence, step and save. See the playtest instructions for the detailed sequence.
 
 ## What exists today
 

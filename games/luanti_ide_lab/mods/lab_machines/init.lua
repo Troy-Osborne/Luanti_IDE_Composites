@@ -238,8 +238,10 @@ mt.register_on_player_receive_fields(function(player,form,f)
     if form:sub(1,13)~="lab_machines:" then return false end
     local name=player:get_player_name();local a=forms[name]
     if not allowed(name) or not a or a.form~=form then return true end
+    if f.quit then forms[name]=nil;return true end
+    -- A dropdown change alone must not consume the operation ticket.
+    if not (f.desktop or f.confirm or f.select or f.new or f.import or f.compose or f.deploy or f.pack or f.forward or f.back or f.left or f.right or f.actuate) then return true end
     forms[name]=nil
-    if f.quit then return true end
     if f.desktop then mt.close_formspec(name,form);lab_desktop.open(name);return true end
     local design,id=a.design,a.id;local message
     if f.confirm then log("manual_ui_confirmed",{});message="Confirmed."
@@ -514,3 +516,84 @@ function lab_machines.goal_observation(name,id,goal)
     if not o then return nil,why end
     return drive.observe(o.position,o.yaw,goal)
 end
+
+
+-- LAB-016: compact vehicle gallery and contextual controls. All mutation
+-- delegates to the existing checked machine authority.
+local gallery={
+ {id="skiff",label="Survey Skiff",detail="9 parts. Survey mast with rotating scanner."},
+ {id="crawler",label="Crane Crawler",detail="10 parts. Wide tracks, turret and extending boom."},
+ {id="walker",label="Hexapod Utility Walker",detail="15 parts. Six independent horizontal hip joints. No walking simulation."},
+ {id="landship",label="Modular Landship",detail="15 parts. Drive, lab and cargo sections; rotating antenna."},
+ {id="rover",label="Starter Rover",detail="6 parts. Compact reference body."}
+}
+local gallery_forms={}
+local function gallery_show(name,selected,machine,joint,message)
+ if not allowed(name) then return end
+ selected=math.max(1,math.min(#gallery,selected or 1))
+ local entries=lab_machines.nearby(name)
+ local ids,labels={},{};local idx=1
+ for i,v in ipairs(entries) do ids[i]=v.id;labels[i]=esc(v.id.." | "..v.title);if v.id==machine then idx=i end end
+ machine=ids[idx]
+ local m=machine and db.machines[machine]
+ local joints,jnames={},{};local ji=1
+ if m then for _,j in ipairs(db.designs[m.design].blueprint.joints) do
+  if j.kind~="fixed" then joints[#joints+1]=j.id;jnames[#jnames+1]=esc(j.id.." ("..j.kind..")");if j.id==joint then ji=#joints end end
+ end end
+ if #labels==0 then labels[1]="No nearby bodies" end
+ if #jnames==0 then jnames[1]="No moving joints" end
+ local names={};for i,g in ipairs(gallery) do names[i]=esc(g.label) end
+ local form="lab_fleet:"..session..":"..(seq+1);log("fleet_open",{})
+ gallery_forms[name]={form=form,selected=selected,machine=machine,revision=m and m.revision,ids=ids,joints=joints,joint=joints[ji]}
+ local fs="formspec_version[4]size[15,11.5]label[.5,.4;Fleet gallery | Showcase composites]"..
+ "dropdown[.5,1.3;8,.8;vehicle;"..table.concat(names,",")..";"..selected..";true]"..
+ "textarea[.5,2.3;14,1.3;;Design;"..esc(gallery[selected].detail).."]"..
+ "button[.5,3.8;5,.8;launch;Build and deploy ahead]label[5.8,4.05;Face clear flat ground first]"..
+ "dropdown[.5,5.1;8,.8;body;"..table.concat(labels,",")..";"..idx..";true]"..
+ "button[.5,6.1;3,.8;forward;Forward]button[3.7,6.1;3,.8;back;Back]button[6.9,6.1;3,.8;left;Left]button[10.1,6.1;3,.8;right;Right]"..
+ "dropdown[.5,7.4;7,.8;joint;"..table.concat(jnames,",")..";"..ji..";true]"..
+ "button[7.8,7.4;2.1,.8;minus;Joint -]button[10.1,7.4;2.1,.8;zero;Centre]button[12.4,7.4;2.1,.8;plus;Joint +]"..
+ "textarea[.5,8.6;14,1.3;;Status;"..esc(message or "Select a vehicle, deploy, then operate a nearby body. All motion is kinematic.").."]"..
+ "button[.5,10.3;3.1,.8;advanced;Advanced]button[3.8,10.3;3.1,.8;desktop;Desktop]button[7.1,10.3;3.1,.8;refresh;Refresh]button_exit[11.2,10.3;3.3,.8;close;Close]"
+ mt.show_formspec(name,form,fs)
+end
+lab_desktop.register("fleet","Fleet gallery","Build and operate showcase vehicles without entering IDs.",function(name) gallery_show(name);return true end)
+mt.register_chatcommand("fleet",{description="Build and operate the showcase fleet",func=function(name)
+ if not allowed(name) then return false,"Local singleplayer only." end
+ gallery_show(name);return true
+end})
+mt.register_on_player_receive_fields(function(player,form,f)
+ if form:sub(1,#"lab_fleet:")~="lab_fleet:" then return false end
+ local name=player:get_player_name();local a=gallery_forms[name]
+ if not allowed(name) or not a or a.form~=form then return true end
+ gallery_forms[name]=nil
+ if f.quit then return true end
+ local selected=tonumber(f.vehicle) or a.selected
+ if selected%1~=0 or not gallery[selected] then selected=a.selected end
+ local machine=a.ids[tonumber(f.body) or 0] or a.machine
+ local joint=a.joints[tonumber(f.joint) or 0] or a.joint
+ if f.desktop then mt.close_formspec(name,form);lab_desktop.open(name);return true end
+ if f.advanced then mt.close_formspec(name,form);show(name,machine and db.machines[machine] and db.machines[machine].design,machine);return true end
+ local message
+ if f.launch then
+  local d,why=lab_machines.guided_create(name,gallery[selected].id,"none")
+  if d then
+   local id,err=lab_machines.guided_deploy(name,d);message=err
+   if id then
+    mt.close_formspec(name,form);mt.chat_send_player(name,"Deployed "..gallery[selected].label.." ("..id.."). /fleet to operate; /cognition for experiments.");return true
+   end
+  else message=why end
+ elseif f.forward or f.back or f.left or f.right or f.minus or f.zero or f.plus then
+  if machine~=a.machine or joint~=a.joint then message="Selection changed; press the action again."
+  elseif pilots[name] then message="Release /pilot off before using gallery controls."
+  elseif not machine or not db.machines[machine] then message="Select a nearby machine."
+  else
+   local action=f.forward and "forward" or f.back and "back" or f.left and "left" or f.right and "right" or "joint"
+   local amount
+   if action=="joint" and joint then amount=f.zero and 0 or math.max(-1,math.min(1,(db.machines[machine].controls[joint] or 0)+(f.plus and .25 or -.25))) end
+   local ok,why=operate(name,machine,a.revision,action,joint,amount);message=ok and "Motion applied." or why
+  end
+ end
+ gallery_show(name,selected,machine,joint,message);return true
+end)
+mt.register_on_leaveplayer(function(p) gallery_forms[p:get_player_name()]=nil end)

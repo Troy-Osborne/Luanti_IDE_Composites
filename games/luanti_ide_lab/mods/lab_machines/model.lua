@@ -57,6 +57,56 @@ function M.preset(kind)
         P('core',0,0,0,1.4,.5,1.4,'frame');P('turret',0,.5,0,1,.5,1,'cab');J('core','turret','hinge','top','bottom')
         P('boom',1.2,.5,0,1.4,.35,.35,'actuator');J('turret','boom','fixed')
         P('extension',2.2,.5,0,.6,.25,.25,'tool');J('boom','extension','slider','right','left')
+    elseif kind=='skiff' then
+        P('core',0,0,0,1.6,.5,2.8,'frame')
+        P('cab',0,.65,.65,1.25,.8,1.1,'cab');J('core','cab','fixed')
+        P('deck',0,.35,-.65,1.45,.2,1.3,'armor');J('core','deck','fixed')
+        for _,x in ipairs({-1,1}) do for _,z in ipairs({-1,1}) do
+            local k='wheel'..(x<0 and 'L' or 'R')..(z<0 and 'B' or 'F')
+            P(k,x*1.05,-.25,z*.95,.5,.75,.85,'wheel');J('core',k,'fixed')
+        end end
+        P('mast',0,.95,-.85,.18,1.05,.18,'frame');J('deck','mast','fixed')
+        P('scanner',0,1.6,-.85,.9,.25,.45,'tool');b.parts.mast.anchors.scan=V(0,.525,0);b.parts.scanner.anchors.pivot=V(0,-.125,0);J('mast','scanner','hinge','scan','pivot')
+    elseif kind=='crawler' then
+        P('core',0,0,0,2,.6,3.5,'frame')
+        for _,side in ipairs({'L','R'}) do local x=side=='L' and -1 or 1
+            P('track'..side,x*1.3,-.15,0,.6,.75,3.5,'wheel');J('core','track'..side,'fixed')
+            P('guard'..side,x*1.15,.35,0,.75,.22,3.4,'armor');J('core','guard'..side,'fixed')
+        end
+        P('cab',0,.8,1.05,1.35,.9,1.05,'cab');J('core','cab','fixed')
+        P('turret',0,.6,-.6,1.2,.6,1.2,'actuator');b.parts.core.anchors.turret=V(0,.3,-.6);J('core','turret','hinge','turret','bottom')
+        P('boom',1.65,.6,-.6,2.1,.35,.4,'actuator');J('turret','boom','fixed')
+        P('extension',3.05,.6,-.6,.7,.25,.3,'tool');J('boom','extension','slider','right','left')
+        P('counterweight',-.9,.6,-.6,.6,.6,.7,'armor');J('turret','counterweight','fixed')
+    elseif kind=='walker' then
+        P('core',0,0,0,1.7,.65,3.2,'armor')
+        P('cab',0,.65,.9,1.1,.65,1.05,'cab');J('core','cab','fixed')
+        P('spine',0,.55,-.65,.9,.45,1.65,'frame');J('core','spine','fixed')
+        for _,side in ipairs({'L','R'}) do local x=side=='L' and -1 or 1
+            for i,z in ipairs({-1.1,0,1.1}) do
+                local k='limb'..side..i
+                P(k,x*1.35,-.25,z,1,.5,.35,'actuator')
+                b.parts.core.anchors[k]=V(x*.85,-.25,z);b.parts[k].anchors.hip=V(-x*.5,0,0)
+                J('core',k,'hinge',k,'hip')
+                P(k..'_foot',x*1.85,-.95,z,.55,1.1,.55,'armor');J(k,k..'_foot','fixed')
+            end
+        end
+    elseif kind=='landship' then
+        P('core',0,0,0,2.4,.6,2.2,'frame')
+        P('drive',0,0,2.3,2.4,.6,2.2,'frame');J('core','drive','fixed')
+        P('workshop',0,0,-2.3,2.4,.6,2.2,'frame');J('core','workshop','fixed')
+        P('bridge',0,.9,2.35,1.9,1.2,1.5,'cab');J('drive','bridge','fixed')
+        P('lab',0,.85,0,1.9,1.1,1.8,'cab');J('core','lab','fixed')
+        P('cargo',0,.75,-2.3,1.9,.9,1.65,'armor');J('workshop','cargo','fixed')
+        for _,section in ipairs({{'drive',2.3},{'core',0},{'workshop',-2.3}}) do
+            for _,side in ipairs({'L','R'}) do local x=side=='L' and -1 or 1
+                local k=section[1]..'_track'..side
+                P(k,x*1.45,-.18,section[2],.5,.7,2.1,'wheel');J(section[1],k,'fixed')
+            end
+        end
+        P('antenna',0,1.65,0,.2,.5,.2,'frame');J('lab','antenna','fixed')
+        P('dish',0,2.05,0,1.25,.3,.6,'tool');J('antenna','dish','hinge','top','bottom')
+        P('coupler',0,.05,-3.65,.8,.4,.5,'actuator');J('workshop','coupler','fixed')
     else return nil,'unknown_preset' end
     return M.validate(b)
 end
@@ -103,6 +153,15 @@ function M.selftest()
     r.unknown=not M.pose(b,V(0,0,0),0,{missing=0})
     local broken=copy(b);broken.parts.extension.position.x=3;r.anchor=not M.validate(broken)
     broken=copy(b);broken.joints[1].a='extension';r.cycle=not M.validate(broken)
+    local fleet={skiff=9,crawler=10,walker=15,landship=15}
+    for k,parts in pairs(fleet) do
+        local design=M.preset(k)
+        r['showcase_'..k]=design~=nil and count(design.parts)==parts and M.pose(design,V(0,0,0),0,{})~=nil
+    end
+    local scan=M.preset('skiff');local rotated=scan and M.pose(scan,V(0,0,0),0,{scanner=1})
+    r.showcase_scan=rotated~=nil and math.abs(rotated.scanner.yaw-math.pi/2)<1e-8
+    local walk=M.preset('walker');local posed=walk and M.pose(walk,V(0,0,0),0,{limbL1=.5,limbR3=-.5})
+    r.showcase_limbs=posed~=nil and math.abs(posed.limbL1.yaw-math.pi/4)<1e-8 and math.abs(posed.limbR3.yaw+math.pi/4)<1e-8
     return r
 end
 return M
