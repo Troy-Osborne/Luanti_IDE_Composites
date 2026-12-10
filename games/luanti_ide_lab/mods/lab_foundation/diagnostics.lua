@@ -9,7 +9,8 @@ local expected={
  {"BINDINGS","native_integration","Native operation"},{"CONSTRUCTOR","auto_summary","Constructor"},
  {"PANELS","auto_summary","Control panels"},{"PACKETS","auto_summary","Packet execution"},
  {"MACHINES","auto_summary","Machine model"},{"MACHINES","engine_projection","Machine projection"},
- {"WORLD","auto_summary","Game content"},{"MACHINES","restart_digest","Machine restart (if saved)"}
+ {"WORLD","auto_summary","Game content"},{"MACHINES","restart_digest","Machine restart (if saved)"},
+ {"EMBODIMENT","auto_summary","Embodied controller baseline"}
 }
 local function key(s,e) return s.."/"..e end
 function M.new()

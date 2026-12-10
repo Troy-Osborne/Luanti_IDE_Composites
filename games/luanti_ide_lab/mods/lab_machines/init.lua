@@ -1,6 +1,7 @@
 -- Logical machine records are authoritative; temporary entities are views.
 local mt=minetest
 local model=dofile(mt.get_modpath(mt.get_current_modname()).."/model.lua")
+local drive=dofile(mt.get_modpath(mt.get_current_modname()).."/drive.lua")
 local storage=mt.get_mod_storage()
 local db={version=1,next_id=1,designs={},machines={}}
 local ready=true
@@ -169,10 +170,10 @@ local function operate(name,id,expected,action,joint,amount)
     if not old or not player or vector.distance(player:get_pos(),old.position)>14 then return nil,"approach_machine_first" end
     if old.revision~=expected then return nil,"stale_revision" end
     local target=copy(old)
-    if action=="forward" or action=="back" then
-        local d=action=="forward" and .5 or -.5
-        target.position.x=target.position.x-math.sin(target.yaw)*d;target.position.z=target.position.z+math.cos(target.yaw)*d
-    elseif action=="left" or action=="right" then target.yaw=target.yaw+(action=="left" and -.15 or .15)
+    if action=="forward" or action=="back" or action=="left" or action=="right" then
+        local q,y=drive.advance(old.position,old.yaw,action)
+        if not q then return nil,y end
+        target.position=q;target.yaw=y
     elseif action=="joint" then
         if not finite(amount,1) then return nil,"joint_value_minus_one_to_one" end
         local found=false
@@ -233,6 +234,7 @@ lab_machines={open=function(name) show(name);return true end}
 lab_desktop.register("machines","Machine workshop","Design, compose, deploy and operate persistent kinematic machines.",lab_machines.open)
 mt.register_chatcommand("machines",{description="Open the machine workshop",func=function(name) if not allowed(name) then return false,"Local singleplayer only." end;show(name);return true end})
 mt.register_on_player_receive_fields(function(player,form,f)
+    if form:sub(1,#"lab_machines:research:")=="lab_machines:research:" then return false end
     if form:sub(1,13)~="lab_machines:" then return false end
     local name=player:get_player_name();local a=forms[name]
     if not allowed(name) or not a or a.form~=form then return true end
@@ -345,4 +347,117 @@ mt.register_on_shutdown(function()
         storage:set_string("shutdown_digest",mt.sha1(s));storage:set_string("shutdown_session",session)
     end
     log("shutdown",{designs=count(db.designs),machines=count(db.machines),ready=ready})
+end)
+
+
+-- LAB-010: explicit, session-only control leases. The original operate() remains
+-- the single mutation path, with revision, distance, protection and collision checks.
+local pilots={}
+local function stop_pilot(name,reason)
+    local p=pilots[name];pilots[name]=nil
+    if not p then return end
+    local player=mt.get_player_by_name(name)
+    if player and p.hud then player:hud_remove(p.hud) end
+    if player then mt.chat_send_player(name,"Pilot released: "..reason) end
+    log("pilot_end",{id=p.id,mode=p.mode,reason=reason,steps=p.steps})
+end
+local function start_pilot(name,id,goal)
+    if not allowed(name) or not ready then return nil,"Local world and valid storage required." end
+    local player=mt.get_player_by_name(name);local machine=db.machines[id]
+    if not machine or vector.distance(player:get_pos(),machine.position)>12 then return nil,"Select an existing nearby machine ID." end
+    if goal and (not drive.observe(machine.position,machine.yaw,goal) or vector.distance(machine.position,goal)>8) then return nil,"Target must be within 8 nodes of the machine." end
+    stop_pilot(name,"new selection")
+    local p={id=id,mode=goal and "assist" or "keyboard",goal=goal,steps=0,elapsed=0,idle=0,revision=machine.revision}
+    local ok,h=pcall(player.hud_add,player,{hud_elem_type="text",position={x=.5,y=.82},alignment={x=0,y=0},text="PILOT "..id.." | hold Aux1 to enable | /pilot off",number=0xB7F5D8,scale={x=100,y=100}})
+    if ok then p.hud=h end
+    pilots[name]=p
+    log("pilot_start",{id=id,mode=p.mode})
+    return true,goal and "Assist ready. Hold Aux1 to move toward target. Release to pause. /pilot off to cancel." or "Pilot ready. Hold Aux1 + movement keys; release to pause. /pilot off to cancel. Your avatar still moves normally."
+end
+mt.register_chatcommand("pilot",{params="<machine ID|off>",description="Hold-to-enable nearby machine control",func=function(name,param)
+    if param=="off" then stop_pilot(name,"operator cancelled");return true,"Pilot off." end
+    if not param:match("^m%d+$") then return false,"Use /pilot m2 (your machine ID), or /pilot off." end
+    return start_pilot(name,param)
+end})
+mt.register_chatcommand("navigate",{params="<machine ID> <world X> <world Z>",description="Bounded assisted navigation while holding Aux1",func=function(name,param)
+    local id,x,z=param:match("^(m%d+)%s+(%-?[%d%.]+)%s+(%-?[%d%.]+)$")
+    x,z=tonumber(x),tonumber(z)
+    if not id or not finite(x,29990) or not finite(z,29990) or not db.machines[id] then return false,"Use /navigate m2 X Z (world coordinates)." end
+    return start_pilot(name,id,{x=x,y=db.machines[id].position.y,z=z})
+end})
+mt.register_globalstep(function(dt)
+    for name,p in pairs(pilots) do
+        local player=mt.get_player_by_name(name);local machine=db.machines[p.id]
+        if not player or not ready or not machine or not allowed(name) or vector.distance(player:get_pos(),machine.position)>12 then stop_pilot(name,"machine unavailable or too far")
+        elseif machine.revision~=p.revision then stop_pilot(name,"machine changed outside this lease")
+        else
+            p.elapsed=p.elapsed+dt;p.idle=p.idle+dt
+            if p.idle>=20 then stop_pilot(name,"idle timeout")
+            elseif p.elapsed>=.4 then
+                p.elapsed=0
+                local c=player:get_player_control()
+                local action
+                if c.aux1 then
+                    if p.mode=="assist" then
+                        action=drive.choose(drive.observe(machine.position,machine.yaw,p.goal))
+                    else action=drive.keys(c) end
+                end
+                if action=="stop" then stop_pilot(name,"target reached")
+                elseif action then
+                    local ok,why=operate(name,p.id,p.revision,action)
+                    if not ok then stop_pilot(name,"blocked: "..tostring(why))
+                    else
+                        p.steps=p.steps+1;p.idle=0;p.revision=db.machines[p.id].revision
+                        if p.steps>=80 then stop_pilot(name,"80-action limit") end
+                    end
+                end
+            end
+        end
+    end
+end)
+mt.register_on_leaveplayer(function(player) stop_pilot(player:get_player_name(),"player left") end)
+-- Trusted mod API: a defensive observation, never an external mutation grant.
+function lab_machines.observe(name,id)
+    if not allowed(name) or not ready then return nil,"unavailable" end
+    local m=db.machines[id];local player=mt.get_player_by_name(name)
+    if not m or vector.distance(player:get_pos(),m.position)>14 then return nil,"approach_machine_first" end
+    return {version=1,machine=id,design=m.design,revision=m.revision,position=copy(m.position),yaw=m.yaw,joints=copy(m.controls),motion="kinematic"}
+end
+
+local research_forms={}
+local function research(name)
+    if not allowed(name) then return end
+    local lines={"Fixed 8 targets per condition; 80 actions maximum; no terrain, physics or neural controller."}
+    for _,r in ipairs(drive.campaign()) do
+        lines[#lines+1]=string.format("%s: %d/%d reached | %d actions | mean residual %.3f",r.mode,r.reached,r.trials,r.steps,r.remaining)
+    end
+    local form="lab_machines:research:"..session..":"..(seq+1)
+    log("research_open",{});research_forms[name]=form
+    mt.show_formspec(name,form,"formspec_version[4]size[13,9]label[.4,.4;Embodiment lab | Sensor-action reference experiment]"..
+        "textarea[.4,1.2;12.2,4.8;;Reference results;"..esc(table.concat(lines,"\n\n")).."]"..
+        "textarea[.4,6.15;12.2,1.35;;Interpretation;Accurate feedback is a conventional controller baseline. Mirrored bearing and reversed steering test causal sensitivity. This is not an NSR result. /navigate applies the baseline to a real nearby machine while Aux1 is held.]"..
+        "button[.4,8;3.1,.7;rerun;Repeat trials]button[3.7,8;3.1,.7;desktop;Desktop]button_exit[9.4,8;3.2,.7;close;Close]")
+end
+lab_desktop.register("embodiment","Embodiment lab","Compare sensor/actuator perturbations against a reproducible reference controller.",function(name) research(name);return true end)
+mt.register_chatcommand("embody",{description="Open embodied control reference experiments",func=function(name) if not allowed(name) then return false,"Local only." end;research(name);return true end})
+-- The workshop's broad prefix handler must not consume this sub-form.
+mt.register_on_player_receive_fields(function(player,form,f)
+    if form:sub(1,#"lab_machines:research:")~="lab_machines:research:" then return false end
+    local name=player:get_player_name()
+    if not allowed(name) or research_forms[name]~=form then return true end
+    if f.quit then research_forms[name]=nil
+    elseif f.rerun then research(name)
+    elseif f.desktop then research_forms[name]=nil;mt.close_formspec(name,form);lab_desktop.open(name) end
+    return true
+end)
+mt.register_on_leaveplayer(function(player) research_forms[player:get_player_name()]=nil end)
+mt.register_on_mods_loaded(function()
+    local checks=drive.selftest();local n,p=0,0
+    local function report(event,data)
+        seq=seq+1;data.stage="EMBODIMENT";data.build="LAB-010";data.session=session;data.seq=seq;data.event=event
+        mt.log("action","[IDE-LAB] "..mt.write_json(data));if lab_diagnostics then lab_diagnostics.record(data) end
+    end
+    for k,v in pairs(checks) do n=n+1;if v==true then p=p+1 end;report("auto_check",{id=k,status=v==true and "PASS" or "FAIL"}) end
+    report("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
+    for _,r in ipairs(drive.campaign()) do report("reference_trial_summary",r) end
 end)

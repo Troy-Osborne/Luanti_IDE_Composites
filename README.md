@@ -62,3 +62,6 @@ An inhabitable, extensible spatial OS where you can design applications, constru
 
 ### LAB-009 diagnostics update
 Open `/labstatus` or Session diagnostics from the desktop for current automatic results. No new dependencies or save format. See [playtest guide](docs/TEST_LAB_009.md). Our vision is an inhabited development environment where diagnostics, construction and experimentation are available inside the world.
+
+## LAB-010 — pilot and embodied reference experiments
+[Playtest and developer contract](docs/TEST_LAB_010.md). `/pilot`, `/navigate`, `/embody`: hold-to-enable motion and deterministic sensor/actuator trials. No new dependencies or world migration. Previous LAB-009 remains available. Runtime validation pending. Vision: constructible bodies with interchangeable control and observation contracts, inside a general spatial OS.
