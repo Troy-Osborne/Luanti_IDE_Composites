@@ -70,6 +70,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--workspace", help="optional directory exposed read-only")
+    parser.add_argument("--mailbox", help="opt-in SQLite file for named object mailboxes")
     parser.add_argument("--prism-port", type=int, help="opt-in PrismPulse IPC port (distinct from HTTP port)")
     parser.add_argument("--prism-channel", action="append", default=[], help="explicit writable channel; repeat for more")
     args = parser.parse_args()
@@ -82,12 +83,20 @@ def main():
         PrismPulse(args.prism_port, os.environ.get("PRISMPULSE_TOKEN", ""), args.prism_channel).register(registry)
     elif args.prism_channel:
         parser.error("--prism-channel requires --prism-port")
+    mailbox = None
+    if args.mailbox:
+        from .mailbox import Mailbox
+        mailbox = Mailbox(args.mailbox)
+        mailbox.register(registry)
     with make_server(token, registry, args.port) as server:
         print("Luanti IDE bridge: http://127.0.0.1:%s" % server.server_port, flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
             pass
+        finally:
+            if mailbox is not None:
+                mailbox.close()
 
 
 if __name__ == "__main__":
