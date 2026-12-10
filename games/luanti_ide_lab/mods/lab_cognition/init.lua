@@ -54,7 +54,7 @@ build=function(name)
  local desc={rover="Six parts: chassis, cabin, four wheels.",mech="Eight parts: torso, head, arms, legs and feet.",crane="Four parts: base, rotating turret, boom, sliding extension."}
  local fs="formspec_version[4]size[14,10]label[.5,.4;Guided construction | No coordinates or anchor IDs needed]"..
  "label[.5,1.15;1. Choose a body]"..dropdown(.5,1.7,5,"body",{"rover","mech","crane"},s.body)..
- "label[7,1.15;2. Choose an attachment]"..dropdown(7,1.7,6,"addon",{"none","crane"},s.addon)..
+ "label[7,1.15;2. Choose an attachment]"..dropdown(7,1.7,6,"addon",s.body=="rover" and {"none","crane"} or {"none"},s.addon)..
  area(.5,2.9,13,1.8,"Assembly description",desc[s.body]..(s.addon=="crane" and " Crane attachment fits the rover rear mount only." or ""))..
  button(.5,5.1,4,"save","3. Save design")..button(5,5.1,4,"deploy","4. Deploy saved design")..
  area(.5,6.2,13,1.8,"Selected design / guidance",(s.design and "Saved "..s.design.."\n" or "")..(s.message or "Choose a body, optionally add crane, save, face clear ground and deploy."))..
@@ -124,11 +124,12 @@ mt.register_on_player_receive_fields(function(player,id,f)
   tutorial(name);return true
  elseif screen=="build" then
   if f.body=="rover" or f.body=="mech" or f.body=="crane" then if s.body~=f.body then s.design=nil end;s.body=f.body end
-  if f.addon=="none" or f.addon=="crane" then if s.addon~=f.addon then s.design=nil end;s.addon=f.addon end
+  if f.addon=="none" or (f.addon=="crane" and s.body=="rover") then if s.addon~=f.addon then s.design=nil end;s.addon=f.addon end
+  if s.body~="rover" and s.addon~="none" then s.addon="none";s.design=nil end
   if f.tutorial then close(name,s);tutorial(name);return true
   elseif f.cognition then close(name,s);cognition(name);return true
   elseif f.advanced then close(name,s);lab_machines.open(name);return true
-  elseif f.save then local k,why=lab_machines.guided_create(name,s.body,s.addon);s.design=k;s.message=k and "Design saved. Face clear space and deploy." or tostring(why)
+  elseif f.save then local k,why=lab_machines.guided_create(name,s.body,s.addon);s.design=k;s.message=k and "Design saved. If needed, close, face clear level space, reopen /build, then Deploy." or tostring(why)
   elseif f.deploy then
    if not s.design then s.message="Save this design first."
    else local k,why=lab_machines.guided_deploy(name,s.design);s.message=tostring(why);if k then s.machine=k;s.goal=nil;s.memory=model.new();close(name,s);mt.chat_send_player(name,"Machine "..k.." deployed. Right-click it, or /cognition.");return true end end
@@ -164,7 +165,7 @@ mt.register_on_player_receive_fields(function(player,id,f)
      if after then
       if action=="left" or action=="right" then local updated=model.update(s.memory,action,o.yaw,after.yaw);if updated then s.memory=updated end end
       s.trace=string.format("Requested %s | applied %s\nYaw before %.3f, after %.3f\nRevision %d -> %d",action,applied,o.yaw,after.yaw,o.revision,after.revision)
-      log("observed_action",{action=action,applied=applied,revision=after.revision})
+      log("observed_action",{body=s.machine,action=action,applied=applied,before_yaw=o.yaw,after_yaw=after.yaw,before_revision=o.revision,revision=after.revision,calibration=s.calibration,policy=s.policy,intervention=s.reverse,positive=s.memory.positive,negative=s.memory.negative,unknown=s.memory.unknown,selected_sign=model.sign(s.memory)})
      else s.trace="Action not confirmed: "..tostring(err or "observation unavailable") end
     end
    end

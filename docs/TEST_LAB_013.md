@@ -12,3 +12,5 @@ texlua tests/test_cognition.lua; in-game /labstatus reports COGNITION selftests,
 
 ## Vision
 A tutorial should become an explorable apprenticeship. Each physical composite exposes typed sensory, memory, processing and action ports; recruit compatible modules, observe predictions and outcomes, compare learned against proven behaviours, and ultimately hand supervised control to NSR. Extend this to arbitrary bodies, reusable learned composites and world-based causal research while preserving human oversight and explicit authority.
+
+Preflight: [13/13 exact-source standalone assertions passed](evidence/LAB-013-preflight.md). The guided form filters incompatible crane mounts; close and face clear level space before reopening /build if necessary. The cognition action log includes before/after yaw, revisions, requested/applied actions, intervention and evidence counts. These are future controller-adapter evidence, not yet an NSR-compatible exporter.
