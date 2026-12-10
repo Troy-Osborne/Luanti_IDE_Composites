@@ -10,7 +10,7 @@ local esc=mt.formspec_escape
 local session=tostring(os.time()).."-"..mt.get_us_time()
 local seq=0
 local function log(event,d)
-    seq=seq+1;d=d or {};d.stage="MACHINES";d.build="LAB-009";d.session=session;d.seq=seq;d.event=event
+    seq=seq+1;d=d or {};d.stage="MACHINES";d.build="LAB-016";d.session=session;d.seq=seq;d.event=event
     mt.log("action","[IDE-LAB] "..mt.write_json(d))
     if lab_diagnostics then lab_diagnostics.record(d) end
 end
