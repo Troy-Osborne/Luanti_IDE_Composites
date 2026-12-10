@@ -65,3 +65,6 @@ Open `/labstatus` or Session diagnostics from the desktop for current automatic 
 
 ## LAB-010 — pilot and embodied reference experiments
 [Playtest and developer contract](docs/TEST_LAB_010.md). `/pilot`, `/navigate`, `/embody`: hold-to-enable motion and deterministic sensor/actuator trials. No new dependencies or world migration. Previous LAB-009 remains available. Runtime validation pending. Vision: constructible bodies with interchangeable control and observation contracts, inside a general spatial OS.
+
+## LAB-011 — Object transport and spatial routing
+[Object transport guide](docs/OBJECT_TRANSPORT.md) · [Playtest](docs/TEST_LAB_011.md). /router provides a three-stage route, local preview, optional durable host mailboxes, packet inspection and visible parcel projection at a placed router station. Use a trusted Python process or explicit webhook relay to exchange JSON with the world. Prior native systems retained; host integration opt-in. Vision: physical computation and interoperable research worlds.
