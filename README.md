@@ -68,3 +68,6 @@ Open `/labstatus` or Session diagnostics from the desktop for current automatic 
 
 ## LAB-011 object exchange
 Use `/routes` for native typed transformations and opt-in durable external mailbox polling. See [object exchange setup](docs/OBJECT_EXCHANGE.md). This adds a first process-to-world-to-process data path; actual engine integration pending.
+
+## LAB-012 — integrated routing playtest
+[Install and test](docs/TEST_LAB_012.md) · [Object exchange](docs/OBJECT_EXCHANGE.md). Native /pipeline composes three typed operations with intermediate traces; external /routes retains its fixed transformation semantics. Added exact-ID mailbox inspection and an opt-in end-to-end probe. Nine standalone pipeline checks passed; actual Luanti and host roundtrip pending. Vision: an inhabitable computational environment, with physical and logical routing composed under shared contracts.

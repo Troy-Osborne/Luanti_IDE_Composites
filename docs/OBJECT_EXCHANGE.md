@@ -22,3 +22,6 @@ Actual Lua/HTTP integration requires Luanti and bridge. Existing game tests rema
 
 ## Future vision
 Typed structured objects, provenance and routing graphs, physical packet projections, named connectors and schema-driven forms, persistent topology, authenticated per-process grants, signed destination manifests, bounded webhook adapters, and NSR-controlled routing experiments. The world becomes a general computational intermediary, not just a terminal.
+
+## LAB-012 inspection and probe
+Read `objects.inspect` with `id` and `destination` to inspect a single submitted object without collecting unrelated jobs; it returns queued/ready/acked state and the result when available. Run `python -m bridge.exchange_probe --destination demo --ack` in a second terminal with the same token environment, after starting the bridge and /routes polling. Omit --ack to retain the result; resume a timed-out probe with its printed --id. Dedicated test destination recommended. /pipeline offers local three-stage composition only. No arbitrary URL or new authority.

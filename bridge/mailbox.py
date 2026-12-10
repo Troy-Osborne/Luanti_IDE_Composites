@@ -113,9 +113,23 @@ class Mailbox:
             self.db.execute("UPDATE objects SET state='acked' WHERE id=?",(i,))
         return {"id":i,"state":"acked"}
 
+    def inspect(self,a):
+        d=name(a.get("destination"))
+        i=name(a.get("id"),IDENT)
+        if d not in self.destinations:
+            raise ValueError("destination not granted")
+        row=self.db.execute("SELECT route,kind,state,result,status FROM objects WHERE id=? AND destination=?",(i,d)).fetchone()
+        if not row:
+            return {"available":False}
+        r,k,state,v,s=row
+        result={"available":True,"id":i,"destination":d,"route":r,"kind":k,"state":state}
+        if state in ("ready","acked"):
+            result.update(status=s,value=json.loads(v))
+        return result
+
     def register(self,registry):
         for suffix,fn,mode in (
             ("submit",self.submit,"effect"),("next",self.next,"read"),
             ("complete",self.complete,"effect"),("collect",self.collect,"read"),
-            ("ack",self.ack,"effect")):
+            ("inspect",self.inspect,"read"),("ack",self.ack,"effect")):
             registry.register("objects."+suffix,"Object exchange: "+suffix,{},fn,mode=mode)

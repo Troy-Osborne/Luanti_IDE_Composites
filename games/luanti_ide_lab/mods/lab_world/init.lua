@@ -7,7 +7,7 @@ local session=tostring(os.time()).."-"..mt.get_us_time()
 local seq=0
 local function allowed(name) return mt.is_singleplayer() and mt.get_player_by_name(name)~=nil end
 local function log(event,d)
-    seq=seq+1;d=d or {};d.build="LAB-010";d.stage="WORLD";d.session=session;d.seq=seq;d.event=event
+    seq=seq+1;d=d or {};d.build="LAB-012";d.stage="WORLD";d.session=session;d.seq=seq;d.event=event
     mt.log("action","[IDE-LAB] "..mt.write_json(d))
     if lab_diagnostics then lab_diagnostics.record(d) end
 end
@@ -138,7 +138,7 @@ mt.register_on_joinplayer(function(player)
     if not mt.is_singleplayer() then return end
     inventory(player)
     local name=player:get_player_name()
-    mt.after(13,function() if allowed(name) then mt.chat_send_player(name,"Welcome to LAB-010. /guide for help, /machines for construction, /embody for experiments, /labstatus for automatic results.") end end)
+    mt.after(13,function() if allowed(name) then mt.chat_send_player(name,"Welcome to LAB-012. /guide for help, /machines for construction, /embody for experiments, /labstatus for automatic results.") end end)
 end)
 mt.register_on_player_receive_fields(function(player,form,f)
     local name=player:get_player_name()
@@ -194,7 +194,7 @@ local function status(name)
  log("status_open",{});status_forms[name]=form
  mt.show_formspec(name,form,"formspec_version[4]size[15,12]"..
   "label[0.5,0.4;Spatial OS | Session diagnostics]"..
-  "label[0.5,1.1;"..esc("Engine "..mt.get_version().string.." | LAB-010 diagnostics").."]"..
+  "label[0.5,1.1;"..esc("Engine "..mt.get_version().string.." | LAB-012 diagnostics").."]"..
   "textlist[0.5,1.7;14,8.3;results;"..table.concat(lines,",")..";1;false]"..
   "label[0.5,10.25;Pending means not yet reported. First-boot persistence needs a restart.]"..
   "button[0.5,11;3,0.8;refresh;Refresh]button[3.8,11;3,0.8;desktop;Desktop]button_exit[11.3,11;3.2,0.8;close;Close]")
