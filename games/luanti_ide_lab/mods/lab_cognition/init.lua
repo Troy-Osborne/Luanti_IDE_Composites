@@ -2,13 +2,34 @@ local mt=minetest
 local model=dofile(mt.get_modpath(mt.get_current_modname()).."/model.lua")
 local drive=dofile(mt.get_modpath("lab_machines").."/drive.lua")
 local composite=dofile(mt.get_modpath(mt.get_current_modname()).."/composite.lua")(model,drive)
+local archive=dofile(mt.get_modpath(mt.get_current_modname()).."/archive.lua")(model,composite)
+local store=mt.get_mod_storage()
+local db=archive.empty()
+local archive_ready=true
+local raw=store:get_string("mind_checkpoints_v1")
+if raw~="" then
+ local ok,decoded=pcall(mt.parse_json,raw)
+ local restored=ok and archive.validate(decoded)
+ if restored then db=restored else archive_ready=false end
+end
+local function commit_archive(nextdb)
+ if not archive_ready then return nil,"archive unavailable; original data preserved" end
+ if not nextdb then return nil,"invalid archive" end
+ local ok,encoded=pcall(mt.write_json,nextdb)
+ if not ok or type(encoded)~="string" or encoded=="" then return nil,"serialization failed" end
+ local wrote=pcall(store.set_string,store,"mind_checkpoints_v1",encoded)
+ if not wrote or store:get_string("mind_checkpoints_v1")~=encoded then
+  archive_ready=false;return nil,"storage write uncertain; further writes disabled"
+ end
+ db=nextdb;return true
+end
 local esc=mt.formspec_escape
 local sessions={}
 local seq=0
 local session=tostring(os.time()).."-"..mt.get_us_time()
 local function allowed(name) return mt.is_singleplayer() and mt.get_player_by_name(name)~=nil end
 local function log(event,d)
- seq=seq+1;d=d or {};d.stage="COGNITION";d.build="LAB-014";d.session=session;d.seq=seq;d.event=event
+ seq=seq+1;d=d or {};d.stage="COGNITION";d.build="LAB-015";d.session=session;d.seq=seq;d.event=event
  mt.log("action","[IDE-LAB] "..mt.write_json(d));if lab_diagnostics then lab_diagnostics.record(d) end
 end
 local function state(name)
@@ -68,20 +89,35 @@ local function current(name,s)
  if not s.machine then return nil,"Select a nearby body." end
  return lab_machines.observe(name,s.machine)
 end
+local function restore_mind(name,s)
+ if not archive_ready then return nil,"Archive unavailable; original data preserved." end
+ local o,why=current(name,s);if not o then return nil,why end
+ local r,err=archive.get(db,s.machine,o.design,o.revision)
+ if not r then return nil,err end
+ s.memory=r.memory;s.calibration=r.recipe[2];s.policy=r.recipe[3];s.reverse=r.reverse;s.goal=nil
+ log("mind_restored",{body=s.machine,checkpoint_revision=r.body_revision,body_revision=o.revision})
+ return true,"Saved mind restored. Set a new target; no motion resumed."
+end
+local function select_body(name,s,id)
+ s.machine=id;s.goal=nil;s.memory=model.new();s.calibration="adaptive";s.policy="seek";s.reverse=false
+ if id then local ok,msg=restore_mind(name,s);s.trace=ok and msg or "New working mind: "..tostring(msg)
+ else s.trace="Select or build a nearby body." end
+end
 cognition=function(name)
  if not allowed(name) then return end
  local s=state(name);local nearby=lab_machines.nearby(name);local ids,labels={},{}
  for _,v in ipairs(nearby) do ids[#ids+1]=v.id;labels[#labels+1]=v.id.." "..v.title end
  local index=1;local found=false
  for i,id in ipairs(ids) do if id==s.machine then index=i;found=true end end
- if not found then s.machine=ids[1];s.goal=nil;s.memory=model.new() end
+ if not found and s.machine~=ids[1] then select_body(name,s,ids[1]) end
  s.ids=ids;local f=form(name,"cognition")
  local sign=model.sign(s.memory);local info="Evidence: normal "..s.memory.positive.." | reversed "..s.memory.negative.." | no movement "..s.memory.unknown.."\nSelected calibration: "..(sign==1 and "normal" or (sign==-1 and "reversed" or "unknown (needs two consistent turns)"))
  local o=s.goal and s.machine and lab_machines.goal_observation(name,s.machine,s.goal)
  if o then info=info..string.format("\nTarget distance %.2f nodes | bearing %.2f rad",o.distance,o.bearing) end
  local options={};for i,v in ipairs(labels) do options[i]=esc(v) end
  if #options==0 then options[1]="No nearby machine" end
- local fs="formspec_version[4]size[15,12]label[.5,.4;Cognition composites | Inspectable sensor-to-action circuit]"..
+ local saved=s.machine and db.records[s.machine]
+ local fs="formspec_version[4]size[15,13.5]label[.5,.4;Cognition composites | Inspectable sensor-to-action circuit]"..
  "dropdown[.5,1.3;7,.8;machine;"..table.concat(options,",")..";"..index..";true]"..button(8,1.3,3,"build","Build a body")..
  "label[.5,2.55;Sensor: target bearing -> Memory -> Policy -> Actuator: discrete drive]"..
  dropdown(.5,3.1,4.5,"calibration",{"adaptive","fixed"},s.calibration)..dropdown(5.3,3.1,4,"policy",{"seek","idle"},s.policy)..
@@ -89,7 +125,9 @@ cognition=function(name)
  button(.5,4.3,3.3,"target","Set target ahead")..button(4.1,4.3,3.3,"probe","Probe turn")..button(7.7,4.3,3.3,"step","Decision step")..button(11.3,4.3,3.2,"reset","Reset memory")..
  area(.5,5.5,14,2.4,"Composite state",info)..
  area(.5,8.1,14,2.25,"Last observation / action",s.trace)..
- button(.5,11,2.6,"tutorial","Tutorial")..button(3.3,11,3.7,"recruit","Recruit from evidence")..button(7.2,11,3.7,"nursery","Research nursery").."button_exit[11.5,11;3,.8;quit;Close]"
+ button(.5,10.7,3.3,"save_mind","Save mind")..button(4,10.7,3.3,"restore_mind","Restore saved")..
+ "label[7.7,10.95;"..esc(not archive_ready and "Archive unavailable" or (saved and "Checkpoint exists" or "No saved checkpoint")).."]"..
+ button(.5,12.1,2.6,"tutorial","Tutorial")..button(3.3,12.1,3.7,"recruit","Recruit from evidence")..button(7.2,12.1,3.7,"nursery","Research nursery").."button_exit[11.5,12.1;3,.8;quit;Close]"
  mt.show_formspec(name,f,fs)
 end
 local function open(name,fn) if not allowed(name) then return false end;fn(name);return true end
@@ -135,7 +173,7 @@ mt.register_on_player_receive_fields(function(player,id,f)
   elseif f.save then local k,why=lab_machines.guided_create(name,s.body,s.addon);s.design=k;s.message=k and "Design saved. If needed, close, face clear level space, reopen /build, then Deploy." or tostring(why)
   elseif f.deploy then
    if not s.design then s.message="Save this design first."
-   else local k,why=lab_machines.guided_deploy(name,s.design);s.message=tostring(why);if k then s.machine=k;s.goal=nil;s.memory=model.new();close(name,s);mt.chat_send_player(name,"Machine "..k.." deployed. Right-click it, or /cognition.");return true end end
+   else local k,why=lab_machines.guided_deploy(name,s.design);s.message=tostring(why);if k then select_body(name,s,k);close(name,s);mt.chat_send_player(name,"Machine "..k.." deployed. Right-click it, or /cognition.");return true end end
   end
   build(name);return true
  elseif screen=="cognition" then
@@ -143,7 +181,7 @@ mt.register_on_player_receive_fields(function(player,id,f)
   elseif f.build then close(name,s);build(name);return true
   elseif f.desktop then close(name,s);lab_desktop.open(name);return true end
   local index=tonumber(f.machine)
-  if index and s.ids[index] and s.ids[index]~=s.machine then s.machine=s.ids[index];s.goal=nil;s.memory=model.new() end
+  if index and s.ids[index] and s.ids[index]~=s.machine then select_body(name,s,s.ids[index]);cognition(name);return true end
   if f.calibration=="fixed" or f.calibration=="adaptive" then s.calibration=f.calibration end
   if f.policy=="seek" or f.policy=="idle" then s.policy=f.policy end
   if f.reverse=="true" or f.reverse=="false" then
@@ -151,7 +189,19 @@ mt.register_on_player_receive_fields(function(player,id,f)
    if reversed~=s.reverse then s.memory=model.new();s.trace="Actuator mapping changed; old calibration invalidated. Probe twice again." end
    s.reverse=reversed
   end
-  if f.nursery then close(name,s);nursery(name);return true
+  if f.restore_mind then
+   local ok,why=restore_mind(name,s);s.trace=tostring(why)
+  elseif f.save_mind then
+   local o,why=current(name,s)
+   if not o then s.trace=tostring(why)
+   elseif not archive_ready then s.trace="Archive unavailable; original data preserved."
+   else
+    local nextdb,err=archive.put(db,s.machine,{design=o.design,body_revision=o.revision,reverse=s.reverse,recipe=composite.recipe(s.calibration,s.policy),memory=s.memory})
+    local ok,msg;if nextdb then ok,msg=commit_archive(nextdb) else msg=err end
+    s.trace=ok and "Mind checkpoint saved. Reset memory and save to replace it with a clean checkpoint." or tostring(msg)
+    if ok then log("mind_saved",{body=s.machine,body_revision=o.revision}) end
+   end
+  elseif f.nursery then close(name,s);nursery(name);return true
   elseif f.recruit then
    local recipe,why=composite.recruit(s.memory)
    if recipe then s.calibration=recipe[2];s.policy=recipe[3];s.trace="Recruited "..recipe[2].." memory and seek policy from measured turn evidence.";log("recruited",{body=s.machine,calibration=s.calibration,positive=s.memory.positive,negative=s.memory.negative})
@@ -222,11 +272,32 @@ mt.register_chatcommand("nursery",{description="Open cognitive composite researc
 mt.register_on_mods_loaded(function()
  local p,n=0,0
  local function report(event,d)
-  seq=seq+1;d.stage="COMPOSITES";d.build="LAB-014";d.session=session;d.seq=seq;d.event=event
+  seq=seq+1;d.stage="COMPOSITES";d.build="LAB-015";d.session=session;d.seq=seq;d.event=event
   mt.log("action","[IDE-LAB] "..mt.write_json(d));if lab_diagnostics then lab_diagnostics.record(d) end
  end
  for k,v in pairs(composite.selftest()) do n=n+1;if v==true then p=p+1 end;report("auto_check",{id=k,status=v==true and "PASS" or "FAIL"}) end
  report("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
  nursery_results=composite.campaign()
  for _,r in ipairs(nursery_results) do report("study_summary",r) end
+end)
+
+
+-- Model tests plus serialization through the actual Luanti JSON codec.
+mt.register_on_mods_loaded(function()
+ local tests=archive.selftest()
+ local empty=mt.write_json(archive.empty())
+ tests.engine_empty_json=type(empty)=="string" and archive.validate(mt.parse_json(empty))~=nil
+ local fixture=archive.put(archive.empty(),"m2",{design="d1",body_revision=2,reverse=true,recipe=composite.recipe("adaptive","seek"),memory={version=1,positive=0,negative=2,unknown=0}})
+ local encoded=mt.write_json(fixture)
+ local decoded=type(encoded)=="string" and mt.parse_json(encoded)
+ local roundtrip=decoded and archive.get(decoded,"m2","d1",3)
+ tests.engine_checkpoint_json=roundtrip~=nil and roundtrip~=false and model.sign(roundtrip.memory)==-1
+ tests.saved_archive_valid=archive_ready
+ local p,n=0,0
+ local function report(event,d)
+  seq=seq+1;d.stage="MIND_ARCHIVE";d.build="LAB-015";d.session=session;d.seq=seq;d.event=event
+  mt.log("action","[IDE-LAB] "..mt.write_json(d));if lab_diagnostics then lab_diagnostics.record(d) end
+ end
+ for k,v in pairs(tests) do n=n+1;if v==true then p=p+1 end;report("auto_check",{id=k,status=v==true and "PASS" or "FAIL"}) end
+ report("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
 end)

@@ -14,7 +14,8 @@ local expected={
  {"ROUTES","auto_summary","Object routing"},
  {"PIPELINE","auto_summary","Local pipeline composition"},
  {"COGNITION","auto_summary","Cognition composite calibration"},
- {"COMPOSITES","auto_summary","Composite selection study"}
+ {"COMPOSITES","auto_summary","Composite selection study"},
+ {"MIND_ARCHIVE","auto_summary","Persistent cognitive checkpoints"}
 }
 local function key(s,e) return s.."/"..e end
 function M.new()
