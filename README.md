@@ -74,3 +74,6 @@ Use `/routes` for native typed transformations and opt-in durable external mailb
 
 ## LAB-013 — Guided discovery and cognition composites
 New-player tutorial, /build guided body and attachment selection, /cognition inspectable sensor-memory-policy-actuator loop with bounded steering calibration. See [playtest guide](docs/TEST_LAB_013.md). Native-only reference composite, not live NSR. Existing advanced tools preserved. Vision: a world that teaches users to construct and investigate their own embodied computational organisms.
+
+## LAB-014 — Research nursery
+Typed four-role composite recipes, evidence-driven selection of a fixed or adaptive memory component, and /nursery with 64 reproducible reference trials. /cognition can recruit from actual kinematic turn evidence. [Playtest](docs/TEST_LAB_014.md) · [Standalone evidence](docs/evidence/LAB-014-preflight.md). Not yet an NSR neural controller. Vision: an extensible world in which embodied computational composites can be built, compared and refined from evidence.

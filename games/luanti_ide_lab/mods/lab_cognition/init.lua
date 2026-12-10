@@ -1,12 +1,14 @@
 local mt=minetest
 local model=dofile(mt.get_modpath(mt.get_current_modname()).."/model.lua")
+local drive=dofile(mt.get_modpath("lab_machines").."/drive.lua")
+local composite=dofile(mt.get_modpath(mt.get_current_modname()).."/composite.lua")(model,drive)
 local esc=mt.formspec_escape
 local sessions={}
 local seq=0
 local session=tostring(os.time()).."-"..mt.get_us_time()
 local function allowed(name) return mt.is_singleplayer() and mt.get_player_by_name(name)~=nil end
 local function log(event,d)
- seq=seq+1;d=d or {};d.stage="COGNITION";d.build="LAB-013";d.session=session;d.seq=seq;d.event=event
+ seq=seq+1;d=d or {};d.stage="COGNITION";d.build="LAB-014";d.session=session;d.seq=seq;d.event=event
  mt.log("action","[IDE-LAB] "..mt.write_json(d));if lab_diagnostics then lab_diagnostics.record(d) end
 end
 local function state(name)
@@ -29,12 +31,13 @@ end
 local function area(x,y,w,h,label,value)
  return "textarea["..x..","..y..";"..w..","..h..";;"..esc(label)..";"..esc(value).."]"
 end
-local tutorial,build,cognition
+local tutorial,build,cognition,nursery
+local nursery_results
 local lessons={
  {"Welcome to your world","Walk, build and experiment in a spatial operating system. The desktop (/os) opens all applications. Your inventory contains helpful tools. Nothing external is required."},
  {"Start with a body","A body is a collection of connected parts. Choose a rover, mech or crane. A rover can carry a crane on its named rear mount. The guided workshop makes these connections for you."},
  {"Put it into the world","Save a design, face clear level ground and deploy it. Close the window to see it. Right-click a part to operate it. A design is reusable; a deployed machine is one instance."},
- {"Give your body a mind","The cognition bench connects a bearing sensor, calibration memory, decision policy and actuator. Select a nearby body, set a target, then observe and step. Two consistent turn observations let adaptive memory select a steering correction."},
+ {"Give your body a mind","The cognition bench connects a bearing sensor, calibration memory, decision policy and actuator. Select a nearby body, set a target, then observe and step. Two consistent turn observations let adaptive memory select a steering correction. Recruit from evidence chooses the supported memory component. The research nursery runs an independent simulator comparison."},
  {"Explore and invent","Use /lab for signal graphs, /routes for external objects, /pipeline for transformations and /labstatus for automatic checks. The advanced constructor remains available from /os. Come back to this tutorial whenever you want."}
 }
 tutorial=function(name)
@@ -86,7 +89,7 @@ cognition=function(name)
  button(.5,4.3,3.3,"target","Set target ahead")..button(4.1,4.3,3.3,"probe","Probe turn")..button(7.7,4.3,3.3,"step","Decision step")..button(11.3,4.3,3.2,"reset","Reset memory")..
  area(.5,5.5,14,2.4,"Composite state",info)..
  area(.5,8.1,14,2.25,"Last observation / action",s.trace)..
- button(.5,11,3,"tutorial","Tutorial")..button(3.8,11,3,"desktop","Desktop").."button_exit[11.5,11;3,.8;quit;Close]"
+ button(.5,11,2.6,"tutorial","Tutorial")..button(3.3,11,3.7,"recruit","Recruit from evidence")..button(7.2,11,3.7,"nursery","Research nursery").."button_exit[11.5,11;3,.8;quit;Close]"
  mt.show_formspec(name,f,fs)
 end
 local function open(name,fn) if not allowed(name) then return false end;fn(name);return true end
@@ -143,8 +146,17 @@ mt.register_on_player_receive_fields(function(player,id,f)
   if index and s.ids[index] and s.ids[index]~=s.machine then s.machine=s.ids[index];s.goal=nil;s.memory=model.new() end
   if f.calibration=="fixed" or f.calibration=="adaptive" then s.calibration=f.calibration end
   if f.policy=="seek" or f.policy=="idle" then s.policy=f.policy end
-  if f.reverse=="true" or f.reverse=="false" then s.reverse=f.reverse=="true" end
-  if f.reset then s.memory=model.new();s.trace="Calibration memory reset."
+  if f.reverse=="true" or f.reverse=="false" then
+   local reversed=f.reverse=="true"
+   if reversed~=s.reverse then s.memory=model.new();s.trace="Actuator mapping changed; old calibration invalidated. Probe twice again." end
+   s.reverse=reversed
+  end
+  if f.nursery then close(name,s);nursery(name);return true
+  elseif f.recruit then
+   local recipe,why=composite.recruit(s.memory)
+   if recipe then s.calibration=recipe[2];s.policy=recipe[3];s.trace="Recruited "..recipe[2].." memory and seek policy from measured turn evidence.";log("recruited",{body=s.machine,calibration=s.calibration,positive=s.memory.positive,negative=s.memory.negative})
+   else s.trace="Cannot recruit yet: "..tostring(why)..". Probe twice." end
+  elseif f.reset then s.memory=model.new();s.trace="Calibration memory reset."
   elseif f.target or f.probe or f.step then
    local o,why=current(name,s)
    if not o then s.trace=tostring(why)
@@ -155,7 +167,7 @@ mt.register_on_player_receive_fields(function(player,id,f)
     local action,reason
     if f.probe then action="right"
     elseif not s.goal then reason="Set target first."
-    else local observation=lab_machines.goal_observation(name,s.machine,s.goal);action,reason=model.choose(model.compile(s.calibration,s.policy),s.memory,observation) end
+    else local observation=lab_machines.goal_observation(name,s.machine,s.goal);action,reason=composite.decide(composite.recipe(s.calibration,s.policy),s.memory,observation) end
     if not action or action=="stop" then s.trace=action=="stop" and "Policy chose STOP." or tostring(reason)
     else
      local applied=action
@@ -171,6 +183,11 @@ mt.register_on_player_receive_fields(function(player,id,f)
    end
   end
   cognition(name);return true
+ elseif screen=="nursery" then
+  if f.rerun then nursery_results=nil;nursery(name)
+  elseif f.cognition then close(name,s);cognition(name)
+  elseif f.desktop then close(name,s);lab_desktop.open(name) end
+  return true
  end
  return true
 end)
@@ -179,4 +196,37 @@ mt.register_on_mods_loaded(function()
  local p,n=0,0
  for k,v in pairs(model.selftest()) do n=n+1;if v==true then p=p+1 end;log("auto_check",{id=k,status=v==true and "PASS" or "FAIL"}) end
  log("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
+end)
+
+
+-- Reusable, trusted mod API. Recipes are inert; execution returns a proposed
+-- action only. There is no authority to move a machine through this API.
+lab_cognition={catalog=composite.catalog,compile=composite.compile,decide=composite.decide,recruit=composite.recruit,new_memory=model.new,observe_turn=model.update}
+nursery=function(name)
+ if not allowed(name) then return end
+ if not nursery_results then nursery_results=composite.campaign() end
+ local f=form(name,"nursery")
+ local lines={"Steering  |  Controller  |  Memory  |  Success  |  Actions"}
+ for _,r in ipairs(nursery_results) do
+  lines[#lines+1]=string.format("%s | %s | %s | %d/%d | %d",r.condition,r.controller,r.memory,r.reached,r.trials,r.actions)
+ end
+ local fs="formspec_version[4]size[15,11]label[.5,.4;Research nursery | Evidence-driven composite selection]"..
+ area(.5,1.2,14,1.8,"Experiment design","Two calibration turns per steering condition, then eight fixed evaluation targets per controller. Memory is frozen during evaluation. Same motion equations as the machines; no terrain or neural network.")..
+ area(.5,3.3,14,4.5,"64 reference trials",table.concat(lines,"\n"))..
+ area(.5,8,14,1.5,"Interpretation","The recruited controller selects a fixed memory module for normal steering or adaptive memory for reversed steering. This is a bounded hypothesis-selection baseline, not structural neural growth.")..
+ button(.5,10,3.1,"rerun","Repeat study")..button(3.9,10,3.5,"cognition","Try on body")..button(7.7,10,3,"desktop","Desktop").."button_exit[11,10;3.5,.8;quit;Close]"
+ mt.show_formspec(name,f,fs)
+end
+lab_desktop.register("nursery","Research nursery","Run a repeatable component-selection and steering-intervention experiment.",function(name) return open(name,nursery) end)
+mt.register_chatcommand("nursery",{description="Open cognitive composite research nursery",func=function(name)return open(name,nursery)end})
+mt.register_on_mods_loaded(function()
+ local p,n=0,0
+ local function report(event,d)
+  seq=seq+1;d.stage="COMPOSITES";d.build="LAB-014";d.session=session;d.seq=seq;d.event=event
+  mt.log("action","[IDE-LAB] "..mt.write_json(d));if lab_diagnostics then lab_diagnostics.record(d) end
+ end
+ for k,v in pairs(composite.selftest()) do n=n+1;if v==true then p=p+1 end;report("auto_check",{id=k,status=v==true and "PASS" or "FAIL"}) end
+ report("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
+ nursery_results=composite.campaign()
+ for _,r in ipairs(nursery_results) do report("study_summary",r) end
 end)
