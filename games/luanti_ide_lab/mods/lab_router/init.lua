@@ -3,11 +3,12 @@ local path=mt.get_modpath(mt.get_current_modname())
 local model=dofile(path.."/model.lua")
 local ui=dofile(path.."/forms.lua")
 local storage=mt.get_mod_storage()
-local session=tostring(os.time()).."-"..mt.get_us_time()
+local session=(tostring(os.time()).."-"..tostring(mt.get_us_time())):gsub("[^%w_.%-]","_")
 local seq=0
 local ready=true
 local configs,forms,previews={}, {}, {}
 local worker,pending,journal,projection=nil,false,nil,nil
+local observed=nil
 local last="Paused. Save a route, then Start polling."
 local function log(event,d)
     seq=seq+1;d=d or {};d.stage="ROUTER";d.build="LAB-011";d.session=session;d.seq=seq;d.event=event
@@ -71,7 +72,7 @@ end
 local function stop(reason)
     worker=nil;last=reason;log("route_paused",{})
 end
-local show
+local show,inspect
 local function remove_projection()
     if projection and projection:get_pos() then projection:remove() end;projection=nil
 end
@@ -80,7 +81,7 @@ mt.register_entity("lab_router:parcel",{
     on_activate=function(self) self.age=0 end,
     on_step=function(self,dt) self.age=self.age+dt;if self.age>15 then self.object:remove() end end,
     on_rightclick=function(self,player)
-        if player and player:is_player() and self.key and allowed(player:get_player_name()) then show(player:get_player_name(),self.key) end
+        if player and player:is_player() and self.key and allowed(player:get_player_name()) then inspect(player:get_player_name(),self.key) end
     end
 })
 local function visual(w,phase)
@@ -137,7 +138,7 @@ local function tick(w)
             local probe=encode({id=j.id,route=j.route,outcome=j.outcome,result=j.result,trace=j.trace})
             if not probe or #probe>16384 then j.outcome="rejected";j.result='{"error":"encoded_result_too_large"}' end
             if not valid_journal(j) or not store("journal",j) then stop("Cannot record completion; no result sent.");return end
-            journal=j;last="Processed "..j.id.."; waiting for delivery."
+            journal=j;observed={id=j.id,route=j.route,destination=j.destination,input=r.payload,result=j.result,trace=j.trace,outcome=j.outcome};last="Processed "..j.id.."; waiting for delivery."
             log("packet_processed",{id=j.id,route=j.route,destination=j.destination,outcome=j.outcome})
         end)
     end
@@ -174,7 +175,8 @@ show=function(name,k,message)
      .label(.4,10.75,"Processing continues with the form closed. Pause before changing an active route.")
      .button(.4,11.55,3,.8,"refresh","Refresh")
      .button(3.6,11.55,3,.8,"confirm","Confirm UI")
-     .button(6.8,11.55,3,.8,"desktop","Desktop")
+     .button(6.8,11.55,2.5,.8,"desktop","Desktop")
+     .button(9.5,11.55,2.8,.8,"inspect","Inspect parcel")
      .button(12.5,11.55,3,.8,"close","Close",true)
      .tip("preview","Uses the selected stages locally; does not contact the host.")
      .tip("submit","Queues the input at the host; the configured route worker will process it.")
@@ -187,13 +189,14 @@ mt.register_on_player_receive_fields(function(player,form,f)
     if form:sub(1,#"lab_router:")~="lab_router:" then return false end
     local name=player:get_player_name();local a=forms[name]
     if not a or a.form~=form or not allowed(name) then return true end
-    forms[name]=nil
-    if f.quit then return true end
-    if f.desktop then mt.close_formspec(name,form);lab_desktop.open(name);return true end
+    if f.quit then forms[name]=nil;return true end
+    if f.desktop then forms[name]=nil; mt.close_formspec(name,form);lab_desktop.open(name);return true end
     local actions=0
-    for _,key in ipairs({"save","preview","submit","start","stop","refresh","confirm"}) do if f[key] then actions=actions+1 end end
+    for _,key in ipairs({"save","preview","submit","start","stop","refresh","confirm","inspect"}) do if f[key] then actions=actions+1 end end
     if actions~=1 then return true end
+    forms[name]=nil
     local k=a.key;local message
+    if f.inspect then inspect(name,k);return true end
     local v=previews[name] or {payload=example,destination="client",result="No preview yet."}
     if type(f.payload)=="string" and #f.payload<=8192 then v.payload=f.payload end
     if model.name(f.destination) then v.destination=f.destination end
@@ -256,3 +259,29 @@ mt.register_on_mods_loaded(function()
     log("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
 end)
 log("boot",{ready=ready,journal_present=journal~=nil})
+
+local inspectors={}
+inspect=function(name,k)
+    if not allowed(name) then return end
+    local v=observed
+    local b=ui.new(mt.formspec_escape,16,11)
+    local form="lab_router_inspect:"..session..":"..(seq+1)
+    log("inspect_open",{});inspectors[name]={form=form,key=k}
+    b.label(.4,.4,"Latest processed parcel | session-only")
+     .area(.4,1.1,15.2,1.5,"","Envelope",v and (v.id.." | "..v.route.." -> "..v.destination.."\n"..v.trace.." | "..v.outcome) or "No parcel processed in this session.")
+     .area(.4,3,7.5,6,"","Input JSON",v and v.input or "")
+     .area(8.2,3,7.4,6,"","Output JSON",v and v.result or "")
+     .button(.4,9.7,3,.8,"back","Router")
+     .button(12,9.7,3.5,.8,"close","Close",true)
+    mt.show_formspec(name,form,b.build())
+end
+mt.register_on_player_receive_fields(function(player,form,f)
+    if form:sub(1,#"lab_router_inspect:")~="lab_router_inspect:" then return false end
+    local name=player:get_player_name();local a=inspectors[name]
+    if not a or a.form~=form or not allowed(name) then return true end
+    if f.quit or f.back then inspectors[name]=nil end
+    if f.back and not f.quit then show(name,a.key) end
+    return true
+end)
+mt.register_on_leaveplayer(function(player) inspectors[player:get_player_name()]=nil end)
+lab_router={open=function(name) show(name,"console") end}
