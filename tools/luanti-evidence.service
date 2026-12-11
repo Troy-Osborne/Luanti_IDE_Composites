@@ -1,0 +1,26 @@
+[Unit]
+Description=Luanti Spatial OS durable evidence receiver
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=luanti-evidence
+StateDirectoryMode=0700
+WorkingDirectory=/opt/luanti-evidence
+EnvironmentFile=/etc/luanti-evidence.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -m bridge.evidence_vps --database /var/lib/luanti-evidence/reports.sqlite3 --source windows-lab --port 18765
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryHigh=48M
+MemoryMax=96M
+
+[Install]
+WantedBy=multi-user.target

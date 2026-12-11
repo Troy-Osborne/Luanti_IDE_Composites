@@ -28,3 +28,6 @@ Deterministic two-worker offer allocation, endpoint terrain samples and persiste
 
 ## LAB-019 — Read-only evidence exchange
 Optional loopback HQ snapshot mirror, explicit in-game publish action, independent restricted reader token and versioned JSON. [Playtest](TEST_LAB_019.md) · [Integration](HQ_REPORT_BRIDGE.md). Six new and four existing host tests passed; engine publication pending.
+
+## LAB-020 — Durable VPS evidence
+Dedicated restricted receiver, SQLite receipts, bounded retention and Debian/Windows scripts. [Architecture review and deployment](VPS_EVIDENCE.md). Game unchanged from LAB-019; real VPS/Windows acceptance pending.

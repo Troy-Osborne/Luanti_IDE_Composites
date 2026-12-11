@@ -18,9 +18,9 @@ This is a research direction, not a claim of general intelligence, consciousness
 
 ## Start playing
 
-**Current cumulative game candidate: LAB-019 — Read-only Evidence Exchange.**
+**Current release: LAB-020 — Durable VPS Evidence (game unchanged from LAB-019).**
 
-[Download main ZIP](https://github.com/Troy-Osborne/Luanti_IDE_Composites/archive/refs/heads/main.zip) · [Playtest](docs/TEST_LAB_019.md) · [Windows setup](docs/SETUP_TOOLS.md)
+[Download main ZIP](https://github.com/Troy-Osborne/Luanti_IDE_Composites/archive/refs/heads/main.zip) · [Playtest](docs/TEST_LAB_019.md) · [VPS setup](docs/VPS_EVIDENCE.md) · [Windows setup](docs/SETUP_TOOLS.md)
 
 1. Install [Luanti](https://www.luanti.org/downloads/), extract the repository ZIP, and locate the user data directory from About.
 2. Back up worlds and close Luanti. Run `Install_Lab.bat` for a fresh installation or `Update_Lab.bat` for an existing game. Review the exact target before confirming.
@@ -55,6 +55,10 @@ This is the first local demonstration of the vision: a landship becomes a headqu
 The optional Python bridge exposes a bounded, explicitly published HQ archive snapshot to other local processes. A distinct reader token grants access only to the latest report, not host operations or machine control. Native play remains independent of the bridge. This is the first evidence-exchange boundary for future NSR, Civilization of Minds and website integrations; those clients are not yet wired into the game.
 
 [Set up and consume HQ reports](docs/HQ_REPORT_BRIDGE.md). Six new host tests and four existing host tests passed; the in-game publish path still needs a playtest.
+
+### Durable VPS evidence (LAB-020)
+
+An optional dedicated Debian receiver retains bounded SQLite receipts across restarts even when Windows disconnects. The existing publisher uses an SSH local forward. Restricted clients read the latest explicitly published snapshot; no machine control. [Installation and acceptance tests](docs/VPS_EVIDENCE.md). No game code or world format changed.
 
 ## What exists today
 

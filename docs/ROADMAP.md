@@ -59,3 +59,6 @@ Freeze objectives, budgets and held-out conditions before trials. Retain failed 
 
 ## LAB-019 evidence-exchange slice
 [HQ report bridge](HQ_REPORT_BRIDGE.md) provides explicit local publication and restricted external reading. Verify the real engine roundtrip before introducing independent offers and scoped actuation leases. Test a real NSR or Prolog consumer against the report rather than presupposing a shared execution model.
+
+## LAB-020 durable evidence slice
+[VPS evidence](VPS_EVIDENCE.md) adds a persistent receiver and deployment scripts. Prove actual Windows-to-VPS receipt and restart; then consume evidence via Prolog/NSR, introduce world-scoped identities and task offers. Defer actuation until scoped leases and stale/duplicate/revocation tests exist.

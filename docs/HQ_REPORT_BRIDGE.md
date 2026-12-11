@@ -48,3 +48,6 @@ Python clients use a JSON POST to the same loopback URL with the same bearer hea
 Six new Python tests plus the four existing bridge tests passed in a local container, including live HTTP requests, reader scope, invalid report rejection, duplicate publication, defensive copies and Lua empty-array normalization. The publisher button and actual Luanti-to-host path still need an engine playtest. No external partner repo or live website was changed.
 
 Next: a versioned scoped task-offer interface, stable world identities, explicit leases, independent evaluation of candidate controllers and evidence receipts. External systems should first demonstrate reading reports before requesting any motion.
+
+## LAB-020 alternative
+For persistent cross-machine receipt use [VPS evidence](VPS_EVIDENCE.md), same publish/read capabilities, dedicated SQLite receiver over SSH local forward. Do not run both transports on the same local port.

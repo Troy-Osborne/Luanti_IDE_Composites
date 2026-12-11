@@ -46,3 +46,6 @@ The [new research direction](EMERGENT_SPATIAL_COGNITION.md) extends local-first 
 Separate cognitive identity, body identity, execution placement, task ownership and control lease. Existing checkpoints remain body-specific evidence. Remote control requires scoped expiring authority, receiver-side deadline/revision validation, fencing, arbitration, revocation and safe fallback. Delegation conveys only explicit rights.
 
 Begin with pure finite experiments and a real second IO consumer rather than speculative generalisation. Candidate code never silently changes the live runtime. See the [roadmap](ROADMAP.md) for acceptance gates.
+
+## 7. Durable evidence boundary (LAB-020)
+Separate simulation authority from receipt authority. Reuse typed snapshots and the loopback HTTP boundary with an optional SQLite receiver, configured source, bounded receipts and commit-before-acknowledgement. No control grant or proof of truth follows from a receipt. See [VPS evidence decision and gaps](VPS_EVIDENCE.md).
