@@ -50,3 +50,6 @@ Use your actual SSH host/user and verify host key normally. Leave terminal open.
 Use journalctl -u luanti-evidence -n 40 --no-pager, tunnel output, redacted debug.txt. Do not send tokens. To stop receiving without deleting evidence: systemctl disable --now luanti-evidence. Back up state while service stopped. Actual systemd deployment, SSH and Luanti publisher still require operator acceptance. No production service accessed by this change. Formal architecture plugin Codex validation hooks unavailable; ordinary project documentation, separate requested implementation.
 
 Next: actual SWI-Prolog or NSR read-only consumer, world references, independent task offers, then fenced control leases.
+
+## Host preflight
+4/4 new Python test cases passed against exact source hashes, including live HTTP and receiver/store reopening. See [preflight evidence](evidence/LAB-020-preflight.md). The installer includes an authenticated readiness check; no production deployment was run here.

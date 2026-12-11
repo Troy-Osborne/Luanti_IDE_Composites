@@ -58,7 +58,7 @@ The optional Python bridge exposes a bounded, explicitly published HQ archive sn
 
 ### Durable VPS evidence (LAB-020)
 
-An optional dedicated Debian receiver retains bounded SQLite receipts across restarts even when Windows disconnects. The existing publisher uses an SSH local forward. Restricted clients read the latest explicitly published snapshot; no machine control. [Installation and acceptance tests](docs/VPS_EVIDENCE.md). No game code or world format changed.
+An optional dedicated Debian receiver retains bounded SQLite receipts across restarts even when Windows disconnects. The existing publisher uses an SSH local forward. Restricted clients read the latest explicitly published snapshot; no machine control. [Installation and acceptance tests](docs/VPS_EVIDENCE.md). No game code or world format changed. Four new host tests passed; real Windows/VPS acceptance remains pending.
 
 ## What exists today
 

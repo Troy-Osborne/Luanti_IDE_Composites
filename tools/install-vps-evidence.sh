@@ -28,6 +28,16 @@ install -m 0644 "$root/tools/luanti-evidence.service" "$unit"
 systemctl daemon-reload
 systemctl enable --now luanti-evidence.service
 systemctl --no-pager status luanti-evidence.service
+# A running process is not enough: require an authenticated read.
+attempt=0
+until sh "$root/tools/read-vps-evidence.sh"; do
+    attempt=$((attempt + 1))
+    if [ "$attempt" -ge 5 ]; then
+        echo "Receiver readiness check failed. Inspect journalctl -u luanti-evidence; installed files preserved." >&2
+        exit 1
+    fi
+    sleep 1
+done
 echo "Receiver installed on VPS 127.0.0.1:18765."
 echo "Inspect credentials privately with: sudo cat /etc/luanti-evidence.env"
 echo "No nginx, firewall, existing project or SSH configuration changed."
