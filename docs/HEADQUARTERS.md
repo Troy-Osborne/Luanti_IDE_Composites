@@ -41,3 +41,6 @@ The aim is a mobile headquarters for a distributed computational civilisation, n
 
 ## LAB-018 extension
 [Fieldwork](FIELDWORK.md) adds a deterministic two-worker offer matcher and a bounded persistent terminal-report archive with five-cell terrain observations at confirmed destinations. Local read capability `fleet.hq_archive` complements live `fleet.hq_status`; no new remote grants. Active work remains session-local. See [current test guide](TEST_LAB_018.md).
+
+## LAB-019 extension
+The [HQ report bridge](HQ_REPORT_BRIDGE.md) adds an opt-in, local snapshot mirror with explicit publish and a distinct read-only client token. This connects the evidence interface at the host contract level; actual external partner clients and remote control remain future work.

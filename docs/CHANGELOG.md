@@ -25,3 +25,6 @@ Three-body formation deployment, landship contextual mission board, bounded loca
 
 ## LAB-018 — Fieldwork and accumulated evidence
 Deterministic two-worker offer allocation, endpoint terrain samples and persistent bounded terminal reports with native read capability. [Playtest](TEST_LAB_018.md) · [Fieldwork](FIELDWORK.md). 13 standalone assertions passed; engine runtime and restart pending.
+
+## LAB-019 — Read-only evidence exchange
+Optional loopback HQ snapshot mirror, explicit in-game publish action, independent restricted reader token and versioned JSON. [Playtest](TEST_LAB_019.md) · [Integration](HQ_REPORT_BRIDGE.md). Six new and four existing host tests passed; engine publication pending.

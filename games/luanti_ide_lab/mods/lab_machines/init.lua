@@ -10,7 +10,7 @@ local esc=mt.formspec_escape
 local session=tostring(os.time()).."-"..mt.get_us_time()
 local seq=0
 local function log(event,d)
-    seq=seq+1;d=d or {};d.stage="MACHINES";d.build="LAB-018";d.session=session;d.seq=seq;d.event=event
+    seq=seq+1;d=d or {};d.stage="MACHINES";d.build="LAB-019";d.session=session;d.seq=seq;d.event=event
     mt.log("action","[IDE-LAB] "..mt.write_json(d))
     if lab_diagnostics then lab_diagnostics.record(d) end
 end
@@ -634,7 +634,7 @@ local fleet_specs={
  {role="beta",title="HQ Scout Beta",preset="skiff",x=4.8,z=5}
 }
 local function hq_log(event,d)
- seq=seq+1;d=d or {};d.stage="HEADQUARTERS";d.build="LAB-018";d.session=session;d.seq=seq;d.event=event
+ seq=seq+1;d=d or {};d.stage="HEADQUARTERS";d.build="LAB-019";d.session=session;d.seq=seq;d.event=event
  mt.log("action","[IDE-LAB] "..mt.write_json(d));if lab_diagnostics then lab_diagnostics.record(d) end
 end
 local function hq_near(name,id)
@@ -825,6 +825,24 @@ end
 luanti_ide.register_capability("fleet.hq_archive",{description="Read retained reports and sampled terrain for the connected nearby HQ.",input={},mode="read"},function(_,context)
  return lab_machines.hq_archive(context and context.player or "")
 end)
+-- Explicit user publication only. No auto-poll, remote actuator or new authority.
+local function hq_publish(name)
+ if not allowed(name) then return false,"Local only." end
+ local snapshot=lab_machines.hq_archive(name)
+ if not snapshot.available then return false,"Approach and reconnect a saved HQ first." end
+ local ok,data=pcall(mt.write_json,{report=snapshot})
+ if not ok or type(data)~="string" or #data>16384 then return false,"Snapshot serialization or size limit." end
+ local sent,why=luanti_ide.request_capability(name,"invoke","fleet.report_publish",data,function(status,result)
+  local confirmed=status=="ok" and type(result)=="table" and type(result.sequence)=="number" and result.sequence>=1 and result.sequence%1==0 and type(result.sha256)=="string" and #result.sha256==64 and result.sha256:match("^[0-9a-f]+$")
+  hq_log("report_publish",{status=confirmed and "confirmed" or status,headquarters=snapshot.headquarters,sequence=confirmed and result.sequence or nil,sha256=confirmed and result.sha256 or nil})
+  if mt.get_player_by_name(name) then
+   mt.chat_send_player(name,confirmed and ("HQ snapshot published. Host sequence "..result.sequence..".") or ("HQ publication not confirmed: "..tostring(status)..". Check the host before retrying."))
+  end
+ end)
+ if not sent then return false,tostring(why) end
+ return true,"Publishing a snapshot to the configured loopback bridge; wait for confirmation in chat."
+end
+mt.register_chatcommand("hqpublish",{description="Explicitly publish the connected HQ archive to the optional local host",func=hq_publish})
 local function archive_show(name)
  if not allowed(name) then return end
  local v=lab_machines.hq_archive(name)
@@ -843,7 +861,7 @@ local function archive_show(name)
  mt.show_formspec(name,f,"formspec_version[4]size[15,11]label[.5,.4;Field archive | Retained mission evidence]"..
  "textarea[.5,1.2;14,7.9;;Latest eight reports for this headquarters;"..esc(table.concat(lines,"\n")).."]"..
  "label[.5,9.45;Last 64 terminal reports per world. No active task is restored.]"..
- "button[.5,10.25;3.5,.65;hq;Headquarters]button[4.3,10.25;3,.65;refresh;Refresh]button_exit[11.2,10.25;3.3,.65;close;Close]")
+ "button[.5,10.25;3.5,.65;hq;Headquarters]button[4.3,10.25;2.6,.65;refresh;Refresh]button[7.1,10.25;3.8,.65;publish;Publish to local host]button_exit[11.2,10.25;3.3,.65;close;Close]")
 end
 mt.register_chatcommand("hqarchive",{description="Inspect the connected headquarters field archive",func=function(name) if not allowed(name) then return false,"Local only." end;archive_show(name);return true end})
 lab_desktop.register("hq_archive","Field archive","Inspect retained terminal reports from the nearby connected headquarters.",function(name) archive_show(name);return true end)
@@ -854,6 +872,8 @@ mt.register_on_player_receive_fields(function(player,form,f)
  archive_forms[name]=nil
  if f.quit then return true end
  if f.hq then mt.close_formspec(name,form);hq_show(name)
+ elseif f.publish then
+  local _,message=hq_publish(name);mt.chat_send_player(name,message);archive_show(name)
  elseif f.refresh then archive_show(name) end
  return true
 end)
@@ -921,7 +941,7 @@ mt.register_on_mods_loaded(function()
  checks.saved_archive_valid=field_ready
  local p,n=0,0
  local function report(event,d)
-  seq=seq+1;d.stage="FIELDWORK";d.build="LAB-018";d.session=session;d.seq=seq;d.event=event
+  seq=seq+1;d.stage="FIELDWORK";d.build="LAB-019";d.session=session;d.seq=seq;d.event=event
   mt.log("action","[IDE-LAB] "..mt.write_json(d));if lab_diagnostics then lab_diagnostics.record(d) end
  end
  for k,v in pairs(checks) do n=n+1;if v==true then p=p+1 end;report("auto_check",{id=k,status=v==true and "PASS" or "FAIL"}) end

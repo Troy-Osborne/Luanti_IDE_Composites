@@ -56,3 +56,6 @@ Freeze objectives, budgets and held-out conditions before trials. Retain failed 
 
 ## LAB-018 baseline
 [Fieldwork](FIELDWORK.md) supplies the first deterministic cost-based assignment baseline, actual endpoint node sampling and a retained evidence archive. Verify the native loop, then expose a scoped read-only report adapter and independent task offers. Compare decentralised matching and local interaction against the central baseline before making broader coordination claims.
+
+## LAB-019 evidence-exchange slice
+[HQ report bridge](HQ_REPORT_BRIDGE.md) provides explicit local publication and restricted external reading. Verify the real engine roundtrip before introducing independent offers and scoped actuation leases. Test a real NSR or Prolog consumer against the report rather than presupposing a shared execution model.

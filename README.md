@@ -18,9 +18,9 @@ This is a research direction, not a claim of general intelligence, consciousness
 
 ## Start playing
 
-**Current cumulative game candidate: LAB-018 — Fieldwork and Accumulated Evidence.**
+**Current cumulative game candidate: LAB-019 — Read-only Evidence Exchange.**
 
-[Download main ZIP](https://github.com/Troy-Osborne/Luanti_IDE_Composites/archive/refs/heads/main.zip) · [Playtest](docs/TEST_LAB_018.md) · [Windows setup](docs/SETUP_TOOLS.md)
+[Download main ZIP](https://github.com/Troy-Osborne/Luanti_IDE_Composites/archive/refs/heads/main.zip) · [Playtest](docs/TEST_LAB_019.md) · [Windows setup](docs/SETUP_TOOLS.md)
 
 1. Install [Luanti](https://www.luanti.org/downloads/), extract the repository ZIP, and locate the user data directory from About.
 2. Back up worlds and close Luanti. Run `Install_Lab.bat` for a fresh installation or `Update_Lab.bat` for an existing game. Review the exact target before confirming.
@@ -33,7 +33,8 @@ Native play requires no Python, Prolog or remote server. The setup tools install
 |---|---|
 | `/tutorial` | Resume the guided introduction |
 | `/hq` | Deploy a landship and two scouts, allocate survey offers and inspect reports |
-| `/hqarchive` | Inspect retained terminal reports and terrain samples |
+| `/hqarchive` | Inspect retained terminal reports and terrain samples; optionally publish a snapshot |
+| `/hqpublish` | Explicitly publish HQ evidence to the configured local host |
 | `/fleet` | Build and operate showcase composites without raw IDs |
 | `/build` | Select a body and compatible attachment, save and deploy |
 | `/cognition` | Calibrate a nearby body's steering, recruit a controller and save its mind checkpoint |
@@ -49,6 +50,12 @@ Deploy a landship and two independent survey skiffs in a single formation. Dispa
 
 This is the first local demonstration of the vision: a landship becomes a headquarters for distributed computational work. The two controllers are conventional local baselines; neither NSR nor Civilization of Minds is connected yet. The bodies and bounded terminal-report archive persist; active assignments are session-local. LAB-018 compares two possible worker assignments using estimated action cost, and samples up to five terrain cells on arrival. Read retained evidence through the native `fleet.hq_archive` capability. See [headquarters design and future interoperability](docs/HEADQUARTERS.md) and [fieldwork](docs/FIELDWORK.md).
 
+### Evidence can now leave the world
+
+The optional Python bridge exposes a bounded, explicitly published HQ archive snapshot to other local processes. A distinct reader token grants access only to the latest report, not host operations or machine control. Native play remains independent of the bridge. This is the first evidence-exchange boundary for future NSR, Civilization of Minds and website integrations; those clients are not yet wired into the game.
+
+[Set up and consume HQ reports](docs/HQ_REPORT_BRIDGE.md). Six new host tests and four existing host tests passed; the in-game publish path still needs a playtest.
+
 ## What exists today
 
 | Area | Implemented candidate capabilities | Limits |
@@ -60,7 +67,7 @@ This is the first local demonstration of the vision: a landship becomes a headqu
 | Control | Local operation, pilot, assisted navigation, bounded HQ survey dispatch | Not a remote control service |
 | Cognition | Four-role recipes, adaptive steering calibration, evidence-selected memory and per-body checkpoints | Conventional baseline, not live NSR |
 | Research | Reference campaigns, intervention traces and diagnostics | Simulator results do not establish physical or neural learning |
-| IO | Optional authenticated HTTP bridge, scalar mailbox, named destinations, inspection and probe | Shared trusted token; fixed routes; loopback only |
+| IO | Optional authenticated HTTP bridge, scalar mailbox and HQ snapshot mirror | Full-capability publisher token; optional restricted HQ reader; loopback only |
 
 These are source capabilities, not a blanket assertion of runtime readiness. Earlier engine evidence and standalone tests are distinct from the recent unverified runtime integrations. The owner reported a successful earlier playtest with confusing construction; the exact tested build was not established. See [development history](docs/CHANGELOG.md).
 

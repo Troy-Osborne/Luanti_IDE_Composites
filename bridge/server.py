@@ -10,9 +10,12 @@ from .capabilities import make_registry
 MAX_BODY = 65536
 
 
-def make_server(token, registry, port=8765):
+def make_server(token, registry, port=8765, *, hq_reader_token=None):
     if not isinstance(token, str) or len(token) < 16 or not token.isascii() or not token.isalnum():
         raise ValueError("token must contain at least 16 ASCII letters/digits")
+
+    if hq_reader_token is not None and (not isinstance(hq_reader_token, str) or len(hq_reader_token) < 16 or not hq_reader_token.isascii() or not hq_reader_token.isalnum() or hmac.compare_digest(token, hq_reader_token)):
+        raise ValueError("HQ reader token must be distinct and contain at least 16 ASCII letters/digits")
 
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
@@ -33,8 +36,12 @@ def make_server(token, registry, port=8765):
 
         def do_POST(self):
             auth = self.headers.get("Authorization", "").encode("utf-8")
-            if not hmac.compare_digest(auth, ("Bearer " + token).encode("ascii")):
+            owner = hmac.compare_digest(auth, ("Bearer " + token).encode("ascii"))
+            reader = hq_reader_token is not None and hmac.compare_digest(auth, ("Bearer " + hq_reader_token).encode("ascii"))
+            if not owner and not reader:
                 return self.fail(401, "unauthorized")
+            if reader and self.path != "/v1/read":
+                return self.fail(403, "HQ reader is read-only")
             if self.path not in ("/v1/capabilities", "/v1/invoke", "/v1/read"):
                 return self.fail(404, "unknown endpoint")
             try:
@@ -49,6 +56,8 @@ def make_server(token, registry, port=8765):
                 body = json.loads(raw, parse_constant=reject_constant)
                 if not isinstance(body, dict):
                     raise ValueError("expected JSON object")
+                if reader and body.get("capability") != "fleet.report_latest":
+                    return self.fail(403, "HQ reader scope exceeded")
                 if self.path == "/v1/capabilities":
                     result = registry.catalog()
                 else:
@@ -74,6 +83,7 @@ def main():
     parser.add_argument("--prism-channel", action="append", default=[], help="explicit writable channel; repeat for more")
     parser.add_argument("--mailbox", help="optional SQLite object mailbox path")
     parser.add_argument("--destination", action="append", default=[], help="granted object destination; repeat")
+    parser.add_argument("--hq-reports", action="store_true", help="opt-in latest HQ snapshot mirror")
     args = parser.parse_args()
     token = os.environ.get("LUANTI_IDE_TOKEN", "")
     registry = make_registry(args.workspace)
@@ -89,7 +99,13 @@ def main():
         Mailbox(args.mailbox, args.destination).register(registry)
     elif args.destination:
         parser.error("--destination requires --mailbox")
-    with make_server(token, registry, args.port) as server:
+    reader_token = os.environ.get("LUANTI_HQ_READER_TOKEN")
+    if args.hq_reports:
+        from .hq_reports import ReportMirror
+        ReportMirror().register(registry)
+    elif reader_token is not None:
+        parser.error("LUANTI_HQ_READER_TOKEN requires --hq-reports")
+    with make_server(token, registry, args.port, hq_reader_token=reader_token) as server:
         print("Luanti IDE bridge: http://127.0.0.1:%s" % server.server_port, flush=True)
         try:
             server.serve_forever()
