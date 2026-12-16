@@ -1,0 +1,353 @@
+{
+  "sessions": {
+    "seed": {
+      "build": "LAB-021",
+      "event": "report_publish",
+      "headquarters": "m2",
+      "seq": 92.0,
+      "sequence": 1.0,
+      "session": "1797438539-873489463",
+      "sha256": "ae84ba812267a6c8886fe1bbbd58a73528ba988cc9719d55bbadfa02edcb2939",
+      "stage": "HEADQUARTERS",
+      "status": "confirmed"
+    },
+    "handover": {
+      "binding": "1797438555-888801633-45",
+      "body": "m6",
+      "build": "LAB-021",
+      "controller": "nsr",
+      "distance": 0.23782566037681646,
+      "event": "terminal",
+      "mind": "iris",
+      "reason": "Reached",
+      "reverse": true,
+      "seq": 83.0,
+      "session": "1797438555-888801633",
+      "stage": "INHABIT",
+      "steps": 7.0,
+      "task": "seek"
+    },
+    "restore": {
+      "binding": "1797438566-899649666-15",
+      "body": "m8",
+      "build": "LAB-021",
+      "controller": "nsr",
+      "distance": 0.23782566037680458,
+      "event": "terminal",
+      "mind": "iris",
+      "reason": "Reached",
+      "reverse": true,
+      "seq": 53.0,
+      "session": "1797438566-899649666",
+      "stage": "INHABIT",
+      "steps": 7.0,
+      "task": "seek"
+    },
+    "native": {
+      "binding": "1797438574-907831863-24",
+      "body": "m4",
+      "build": "LAB-021",
+      "controller": "nsr",
+      "distance": 2.23606797749979,
+      "event": "terminal",
+      "mind": "iris",
+      "reason": "bridge_unavailable",
+      "reverse": false,
+      "seq": 34.0,
+      "session": "1797438574-907831863",
+      "stage": "INHABIT",
+      "steps": 0.0,
+      "task": "seek"
+    },
+    "blocked": {
+      "binding": "1797438580-914565602-14",
+      "body": "m4",
+      "build": "LAB-021",
+      "controller": "fixed",
+      "distance": 2.23606797749979,
+      "event": "terminal",
+      "mind": "iris",
+      "reason": "blocked_or_unloaded_space",
+      "reverse": false,
+      "seq": 21.0,
+      "session": "1797438580-914565602",
+      "stage": "INHABIT",
+      "steps": 0.0,
+      "task": "seek"
+    },
+    "mismatch": {
+      "binding": "1797438586-920276796-23",
+      "body": "m6",
+      "build": "LAB-021",
+      "controller": "nsr",
+      "distance": 2.23606797749979,
+      "event": "terminal",
+      "mind": "iris",
+      "reason": "Budget exhausted",
+      "reverse": false,
+      "seq": 84.0,
+      "session": "1797438586-920276796",
+      "stage": "INHABIT",
+      "steps": 12.0,
+      "task": "seek"
+    },
+    "reprobe": {
+      "binding": "1797438596-929701660-23",
+      "body": "m6",
+      "build": "LAB-021",
+      "controller": "nsr",
+      "distance": 0.23782566037681646,
+      "event": "terminal",
+      "mind": "iris",
+      "reason": "Reached",
+      "reverse": false,
+      "seq": 65.0,
+      "session": "1797438596-929701660",
+      "stage": "INHABIT",
+      "steps": 7.0,
+      "task": "seek"
+    },
+    "fixed-normal": {
+      "binding": "1797438604-937960694-14",
+      "body": "m4",
+      "build": "LAB-021",
+      "controller": "fixed",
+      "distance": 0.23782566037681646,
+      "event": "terminal",
+      "mind": "iris",
+      "reason": "Reached",
+      "reverse": false,
+      "seq": 55.0,
+      "session": "1797438604-937960694",
+      "stage": "INHABIT",
+      "steps": 7.0,
+      "task": "seek"
+    },
+    "adaptive-normal": {
+      "binding": "1797438612-945799182-14",
+      "body": "m4",
+      "build": "LAB-021",
+      "controller": "adaptive",
+      "distance": 0.23782566037681646,
+      "event": "terminal",
+      "mind": "iris",
+      "reason": "Reached",
+      "reverse": false,
+      "seq": 55.0,
+      "session": "1797438612-945799182",
+      "stage": "INHABIT",
+      "steps": 7.0,
+      "task": "seek"
+    },
+    "idle-normal": {
+      "binding": "1797438620-953670298-14",
+      "body": "m4",
+      "build": "LAB-021",
+      "controller": "idle",
+      "distance": 2.23606797749979,
+      "event": "terminal",
+      "mind": "iris",
+      "reason": "Stopped short",
+      "reverse": false,
+      "seq": 24.0,
+      "session": "1797438620-953670298",
+      "stage": "INHABIT",
+      "steps": 0.0,
+      "task": "seek"
+    },
+    "nsr-normal": {
+      "binding": "1797438626-959973033-14",
+      "body": "m4",
+      "build": "LAB-021",
+      "controller": "nsr",
+      "distance": 0.23782566037681646,
+      "event": "terminal",
+      "mind": "iris",
+      "reason": "Reached",
+      "reverse": false,
+      "seq": 56.0,
+      "session": "1797438626-959973033",
+      "stage": "INHABIT",
+      "steps": 7.0,
+      "task": "seek"
+    },
+    "fixed-reversed": {
+      "binding": "1797438634-968252799-14",
+      "body": "m4",
+      "build": "LAB-021",
+      "controller": "fixed",
+      "distance": 2.23606797749979,
+      "event": "terminal",
+      "mind": "iris",
+      "reason": "Budget exhausted",
+      "reverse": true,
+      "seq": 78.0,
+      "session": "1797438634-968252799",
+      "stage": "INHABIT",
+      "steps": 12.0,
+      "task": "seek"
+    },
+    "adaptive-reversed": {
+      "binding": "1797438643-977272810-14",
+      "body": "m4",
+      "build": "LAB-021",
+      "controller": "adaptive",
+      "distance": 0.23782566037681646,
+      "event": "terminal",
+      "mind": "iris",
+      "reason": "Reached",
+      "reverse": true,
+      "seq": 55.0,
+      "session": "1797438643-977272810",
+      "stage": "INHABIT",
+      "steps": 7.0,
+      "task": "seek"
+    },
+    "idle-reversed": {
+      "binding": "1797438651-985080457-14",
+      "body": "m4",
+      "build": "LAB-021",
+      "controller": "idle",
+      "distance": 2.23606797749979,
+      "event": "terminal",
+      "mind": "iris",
+      "reason": "Stopped short",
+      "reverse": true,
+      "seq": 24.0,
+      "session": "1797438651-985080457",
+      "stage": "INHABIT",
+      "steps": 0.0,
+      "task": "seek"
+    },
+    "nsr-reversed": {
+      "binding": "1797438657-991306784-14",
+      "body": "m4",
+      "build": "LAB-021",
+      "controller": "nsr",
+      "distance": 0.23782566037681646,
+      "event": "terminal",
+      "mind": "iris",
+      "reason": "Reached",
+      "reverse": true,
+      "seq": 56.0,
+      "session": "1797438657-991306784",
+      "stage": "INHABIT",
+      "steps": 7.0,
+      "task": "seek"
+    }
+  },
+  "matched_start": {
+    "pose": {
+      "design": "d3",
+      "joints": null,
+      "machine": "m4",
+      "motion": "kinematic",
+      "position": {
+        "x": 27.2,
+        "y": 1.275,
+        "z": 38.5
+      },
+      "revision": 5.0,
+      "version": 1.0,
+      "yaw": 0.0
+    },
+    "goal": {
+      "x": 26.2,
+      "y": 1.275,
+      "z": 40.5
+    }
+  },
+  "sha256": {
+    "adaptive-normal.log": "92b258f91b050acbfcbf19013f021f91097043bb872d2edab3f4278f9ad5122e",
+    "adaptive-reversed.log": "f4d88b366e0c50fa96648d859f993d7f285d55e11a29ab8d84fbeb83b63fd3c8",
+    "blocked.log": "272920323f45d92307c95031a8c812253f1ba44302495692368553ce56182213",
+    "fixed-normal.log": "07febfa3de7351829abc6796ac9ad438b973d3efed3793cd51551e443ec76d9c",
+    "fixed-reversed.log": "ca3ff2e070323efcc0d628560745fd6cbf48bec121ab823b5a4174285bd2928e",
+    "handover.log": "a0d98db5dfd8d6a3e5c0cd21f1728cb6a101b994c43969737dc3dcaa3e019ffd",
+    "idle-normal.log": "cb27ac4531672869ea886cccbe4fe577c2a6b8820a517f5c2191da897a3e2b89",
+    "idle-reversed.log": "22ff45ee21cb5c6c81a9935cf2b9f2a363640e9333cf6b4edbaec459edf3e15c",
+    "mismatch.log": "086440b62f157582793bd7c7dffb042d3a2b86a1e2a9f070b08b73c53d677403",
+    "native.log": "83e2f2262fc26b2603d2f58d72722bf93a828cf1676f265397fc5b5aa3bf3f0c",
+    "nsr-normal.log": "6254dbc15e9e8043ec007f2f8fd69f7ef13615820d28890edd5c5cee88a41c3e",
+    "nsr-reversed.log": "b9a8bcd7432d676111f266d85a721a1d5bd1e51a55333350ba6f2fec340189d3",
+    "reprobe.log": "842d8b3f26cd07d9f6297ed3b2839e584b8c5bae697c7faf7a74a62a85eac7be",
+    "restore.log": "9891002c455212b5c97185d899ece9ede0d658f193c6d123976059d6f929ea05",
+    "seed.log": "0bcac2ed68c24056446f6937a130534dccd3a6e6e24d85b8154f4095a9ec84b1"
+  },
+  "trace_sha256": "19aac26bbeadd1d231351a4c7ea70568e5209aece1b768440083deecbb9a47f5",
+  "source_sha256": {
+    "games/luanti_ide_lab/mods/lab_machines/drive.lua": "3878621f23641dc428c60c9cde6f8f2fd1992553464ef255d091d9e4be6c65bd",
+    "games/luanti_ide_lab/mods/lab_machines/fieldwork.lua": "62c67dc3bd7f943a1a7ebc95c1b0e3efd2f5edadde47e735151d5b0b6d3e0d75",
+    "games/luanti_ide_lab/mods/lab_machines/inhabit.lua": "9a6aaf1f9c06ab8a37c3c1813cd71b9bc3ed994d5c911611256e2cb4ac5b88a2",
+    "games/luanti_ide_lab/mods/lab_machines/init.lua": "60b7a1aa7e765ba25bca030cc23ef65925c85d5e4740a38c1b55c5da6fe9d989",
+    "games/luanti_ide_lab/mods/lab_machines/laboratory.lua": "0b889cc6126d78e2fdb372ffedad905e5de5bfa00e9fad657ce2bfef5733dff1",
+    "games/luanti_ide_lab/mods/lab_machines/mission.lua": "35d719e28bdcab31f277eaab55374c627e184a1b1f9011b3f7c022ea3d702016",
+    "games/luanti_ide_lab/mods/lab_machines/model.lua": "5b865a2e9b1d25268ceaa8f5a00f0bb39feeced27fdd62b0091aaed25871dd3c",
+    "games/luanti_ide_lab/mods/lab_machines/recipe.lua": "82796f75abd8ccfb512fea52a73b52859823e393b1cccd7e567f5105c33070cc",
+    "games/luanti_ide_lab/mods/luanti_ide/init.lua": "3a527d8080ba67c857ccc734e1b3ea3c8409b1b37cc2972f4318ebe6e0bfe395",
+    "bridge/nsr.py": "4a9890ef53cfdddba650f1a37725185a5e40582c9f5ee76906191866094f9f15",
+    "bridge/server.py": "cafd6a6377b157a9f68c3baa180145b8eaf9e4e11343cc8d0280b0b082923bf7",
+    "bridge/hq_reports.py": "b29bcf301e7dd25566def75fbb842631f5a68784f6b780725b0aeeca3ab8b02e",
+    "tools/verify_inhabitation.py": "44374177c8d5eea43dc5a2bf4e1095c0875d3334e0b928a5e9e2d3d3240434e8",
+    "tools/verify_steering.py": "6770f18e6f9cf0a49dbf43697999ebfa1caec49d8f23009410d166420734441f",
+    "tests/engine/init.lua": "80efeae65089a022c51f37d118dcbb60a53ab50fc207ab09bf3297162c9efc2f"
+  },
+  "relay": {
+    "schema": "commonsrelay.offline/1",
+    "records": [
+      {
+        "job": {
+          "gate_a": 6,
+          "gate_b": 6,
+          "kind": "boolean.compose",
+          "schema": "commonsrelay.offline/1"
+        },
+        "receipt": {
+          "job_id": "9a0f0dc806f080eafe19cd883d9e983ef648f9807d0e4e44adedd73eb18c9bd3",
+          "origin": "synthetic",
+          "rows": [
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            0,
+            1
+          ],
+          "schema": "commonsrelay.offline/1"
+        }
+      }
+    ],
+    "digest": "75a9559b9609d30959577012a9392e0484566c4ddcbb92295013d7fa940ccd1b",
+    "status": "local_reference_checked"
+  },
+  "offline": {
+    "cue_correct": 4,
+    "cue_trials": 4,
+    "manifest_sha256": "dd78554e218e63f048b9bd5b65abc4f305ef3c4f31b4eff6286af11a87372e92",
+    "scope": "offline_kinematic_and_procedural_visual_reference",
+    "totals": {
+      "adaptive": {
+        "actions": 112,
+        "reached": 8,
+        "trials": 8
+      },
+      "fixed": {
+        "actions": 296,
+        "reached": 4,
+        "trials": 8
+      },
+      "idle": {
+        "actions": 0,
+        "reached": 0,
+        "trials": 8
+      },
+      "oracle_adaptive": {
+        "actions": 112,
+        "reached": 8,
+        "trials": 8
+      }
+    }
+  }
+}

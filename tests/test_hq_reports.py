@@ -38,6 +38,18 @@ class MirrorTests(unittest.TestCase):
             with self.assertRaises(ValueError): m.publish({'report': r})
             self.assertEqual(m.latest({})['sequence'], 1)
 
+    def test_luanti_float_counters(self):
+        mirror = ReportMirror()
+        row = fixture()
+        ack = mirror.publish({"report": row})
+        row["complete"] = row["retained"] = 1.0
+        row["reports"][0].update(steps=4.0, revision=4.0, bid=4.0)
+        self.assertEqual(ack, mirror.publish({"report": row}))
+        for invalid in (True, 1.25, float("inf"), -1, 25):
+            row["reports"][0]["bid"] = invalid
+            with self.assertRaises(ValueError):
+                mirror.publish({"report": row})
+
     def test_empty_lua_arrays(self):
         m = ReportMirror(); r = fixture(); r.update(retained=0, complete=0, reports=None)
         m.publish({'report': r}); self.assertEqual(m.latest({})['report']['reports'], [])

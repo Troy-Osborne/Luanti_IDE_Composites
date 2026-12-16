@@ -51,3 +51,7 @@ Next: a versioned scoped task-offer interface, stable world identities, explicit
 
 ## LAB-020 alternative
 For persistent cross-machine receipt use [VPS evidence](VPS_EVIDENCE.md), same publish/read capabilities, dedicated SQLite receiver over SSH local forward. Do not run both transports on the same local port.
+
+## LAB-021 compatibility
+
+Luanti 5.10 can serialise a counter as `4.0`. The updated receiver validates the range and integral value, then normalises counters to integers before hashing. Update the local host with the game. The [engine panel](evidence/LAB-021.md) covers the loopback mirror. Remote deployment remains pending.
