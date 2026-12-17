@@ -84,9 +84,16 @@ def main():
     parser.add_argument("--mailbox", help="optional SQLite object mailbox path")
     parser.add_argument("--destination", action="append", default=[], help="granted object destination; repeat")
     parser.add_argument("--hq-reports", action="store_true", help="opt-in latest HQ snapshot mirror")
+    parser.add_argument("--nsr", action="store_true", help="enable trusted local NSR circuit proposals")
     args = parser.parse_args()
     token = os.environ.get("LUANTI_IDE_TOKEN", "")
     registry = make_registry(args.workspace)
+    if args.nsr:
+        from .nsr import NSR
+        try:
+            NSR().register(registry)
+        except ImportError:
+            parser.error("--nsr requires a compatible trusted NSR checkout on PYTHONPATH")
     if args.prism_port is not None:
         from .prismpulse import PrismPulse
         if args.prism_port == args.port:

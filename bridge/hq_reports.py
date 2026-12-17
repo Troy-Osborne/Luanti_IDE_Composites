@@ -12,7 +12,8 @@ def require(condition):
 
 
 def integer(value, maximum):
-    return type(value) is int and 0 <= value <= maximum
+    # Luanti 5.10 writes integral Lua counters as e.g. 3.0.
+    return type(value) in (int, float) and 0 <= value <= maximum and value == int(value)
 
 
 def name(value, maximum):
@@ -47,6 +48,7 @@ def validate(report):
     require(machine(hq))
     counts = {k: report.get(k) for k in ("retained", "complete", "failed", "cancelled", "evicted_worldwide")}
     require(all(integer(v, 64 if k != "evicted_worldwide" else 10**9) for k, v in counts.items()))
+    counts = {k: int(v) for k, v in counts.items()}
     require(sum(counts[k] for k in ("complete", "failed", "cancelled")) == counts["retained"])
     rows = array(report.get("reports"), 8)
     require(len(rows) == min(counts["retained"], 8))
@@ -68,7 +70,8 @@ def validate(report):
         for sample in samples:
             require(isinstance(sample, dict) and name(sample.get("node"), 128))
             out.append({"position": vec(sample.get("position")), "node": sample["node"]})
-        clean.append({**{k: r[k] for k in ("id", "hq", "body", "offer", "status", "reason", "steps", "revision", "yaw", "bid")}, "position": p, "goal": g, "samples": out})
+        clean.append({**{k: r[k] for k in ("id", "hq", "body", "offer", "status", "reason", "yaw")},
+                      **{k: int(r[k]) for k in ("steps", "revision", "bid")}, "position": p, "goal": g, "samples": out})
     for status in ("complete", "failed", "cancelled"):
         require(sum(r["status"] == status for r in clean) <= counts[status])
     return {"schema": "slf.hq_archive/1", "available": True, "headquarters": hq, **counts, "reports": clean}

@@ -62,3 +62,7 @@ Freeze objectives, budgets and held-out conditions before trials. Retain failed 
 
 ## LAB-020 durable evidence slice
 [VPS evidence](VPS_EVIDENCE.md) adds a persistent receiver and deployment scripts. Prove actual Windows-to-VPS receipt and restart; then consume evidence via Prolog/NSR, introduce world-scoped identities and task offers. Defer actuation until scoped leases and stale/duplicate/revocation tests exist.
+
+## LAB-021 evidence update
+
+[Resident controller trials](evidence/LAB-021.md) establish a local, supervised research path. The highest-value next gate is to detect incompatible steering before a frozen calibration is trusted. Keep a fixed budget, log abstentions and compare re-probing against unchanged transfer. Generalise the recipe editor to saved subtrees and retain parent revisions alongside designs. Windows GUI and live VPS receipt remain separate acceptance gates.

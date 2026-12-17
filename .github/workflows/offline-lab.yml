@@ -1,0 +1,20 @@
+name: Offline lab acceptance
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y lua5.4
+      - run: |
+          for t in tests/*.lua; do lua5.4 "$t" || exit 1; done
+      - run: python -B -m unittest discover -s tests -v

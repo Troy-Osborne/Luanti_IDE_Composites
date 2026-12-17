@@ -18,7 +18,11 @@ This is a research direction, not a claim of general intelligence, consciousness
 
 ## Start playing
 
-**Current release: LAB-020 — Durable VPS Evidence (game unchanged from LAB-019).**
+**Development candidate LAB-021 · Landship research lab**
+
+[Run the demonstration](docs/TEST_LAB_021.md) · [Results and limitations](docs/evidence/LAB-021.md) · [Previous LAB-020 source](https://github.com/Troy-Osborne/Luanti_IDE_Composites/tree/d08b2c2a31493cdd9f64682d81cabe111b418e4e)
+
+Use this checkout for LAB-021. The release links below track main.
 
 [Download main ZIP](https://github.com/Troy-Osborne/Luanti_IDE_Composites/archive/refs/heads/main.zip) · [Playtest](docs/TEST_LAB_019.md) · [VPS setup](docs/VPS_EVIDENCE.md) · [Windows setup](docs/SETUP_TOOLS.md)
 
@@ -33,6 +37,7 @@ Native play requires no Python, Prolog or remote server. The setup tools install
 |---|---|
 | `/tutorial` | Resume the guided introduction |
 | `/hq` | Deploy a landship and two scouts, allocate survey offers and inspect reports |
+| `/inhabit` | Bind a resident, transfer calibration or assemble a design at the HQ |
 | `/hqarchive` | Inspect retained terminal reports and terrain samples; optionally publish a snapshot |
 | `/hqpublish` | Explicitly publish HQ evidence to the configured local host |
 | `/fleet` | Build and operate showcase composites without raw IDs |
@@ -48,13 +53,19 @@ Explore `/guide`, `/machines`, `/pilot`, `/navigate`, `/lab`, `/pipeline`, `/rou
 
 Deploy a landship and two independent survey skiffs in a single formation. Dispatch both scouts from the landship's contextual mission board, watch their bounded local reference controllers navigate short assignments, and inspect their actual kinematic observations and results. Read the report through the native `fleet.hq_status` capability. Use `/hqstop` to cancel missions.
 
-This is the first local demonstration of the vision: a landship becomes a headquarters for distributed computational work. The two controllers are conventional local baselines; neither NSR nor Civilization of Minds is connected yet. The bodies and bounded terminal-report archive persist; active assignments are session-local. LAB-018 compares two possible worker assignments using estimated action cost, and samples up to five terrain cells on arrival. Read retained evidence through the native `fleet.hq_archive` capability. See [headquarters design and future interoperability](docs/HEADQUARTERS.md) and [fieldwork](docs/FIELDWORK.md).
+This is the first local demonstration of the vision: a landship becomes a headquarters for distributed computational work. Survey dispatch uses two conventional local baselines. The research lab has a separate opt-in NSR controller. The bodies and bounded terminal-report archive persist; active assignments are session-local. LAB-018 compares two possible worker assignments using estimated action cost, and samples up to five terrain cells on arrival. Read retained evidence through the native `fleet.hq_archive` capability. See [headquarters design and future interoperability](docs/HEADQUARTERS.md) and [fieldwork](docs/FIELDWORK.md).
+
+### Resident control and assembly
+
+Open **Research lab** on the landship. Bind a mind, turn twice to measure steering and try the same calibration on another body. Browse candidate designs or ask the optional NSR adapter to select a compact moving tool. Review the design, save it and deploy it through the existing workshop. The lab runs one bounded binding at a time. Use `/hqstop` to revoke it.
+
+[The engine experiment](docs/evidence/LAB-021.md) compares the NSR reference and fitted Boolean circuits with native control. Transfer depends on compatible steering. The experiment covers kinematic motion and a finite set of assemblies. Neural control and autonomous growth remain research goals.
 
 ### Evidence can now leave the world
 
 The optional Python bridge exposes a bounded, explicitly published HQ archive snapshot to other local processes. A distinct reader token grants access only to the latest report, not host operations or machine control. Native play remains independent of the bridge. This is the first evidence-exchange boundary for future NSR, Civilization of Minds and website integrations; those clients are not yet wired into the game.
 
-[Set up and consume HQ reports](docs/HQ_REPORT_BRIDGE.md). Six new host tests and four existing host tests passed; the in-game publish path still needs a playtest.
+[Set up and consume HQ reports](docs/HQ_REPORT_BRIDGE.md). LAB-021 verified publication from a disposable Luanti 5.10 world to the loopback mirror. Update the bridge as well as the game for whole-number JSON compatibility.
 
 ### Durable VPS evidence (LAB-020)
 
@@ -69,7 +80,8 @@ An optional dedicated Debian receiver retains bounded SQLite receipts across res
 | Computation | Signal graphs, bounded packets and three-stage pipelines | Separate models and limited scopes |
 | Machinery | Editable drafts, named anchors, rover/mech/crane and showcase fleet composition, persisted bodies | Kinematic trees, not general physics, walking or riding |
 | Control | Local operation, pilot, assisted navigation, bounded HQ survey dispatch | Not a remote control service |
-| Cognition | Four-role recipes, adaptive steering calibration, evidence-selected memory and per-body checkpoints | Conventional baseline, not live NSR |
+| Cognition | Four-role recipes, adaptive steering calibration, evidence-selected memory and per-body checkpoints | Separate from the optional NSR lab adapter |
+| Inhabitation | Two world-local memories, checked action proposals and branch reuse | One active binding, local operator, optional NSR reference circuits |
 | Research | Reference campaigns, intervention traces and diagnostics | Simulator results do not establish physical or neural learning |
 | IO | Optional authenticated HTTP bridge, scalar mailbox and HQ snapshot mirror | Full-capability publisher token; optional restricted HQ reader; loopback only |
 

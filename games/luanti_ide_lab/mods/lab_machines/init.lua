@@ -2,6 +2,9 @@
 local mt=minetest
 local model=dofile(mt.get_modpath(mt.get_current_modname()).."/model.lua")
 local drive=dofile(mt.get_modpath(mt.get_current_modname()).."/drive.lua")
+local path=mt.get_modpath(mt.get_current_modname())
+local recipe=dofile(path.."/recipe.lua")(model)
+local lab
 local storage=mt.get_mod_storage()
 local db={version=1,next_id=1,designs={},machines={}}
 local ready=true
@@ -10,7 +13,7 @@ local esc=mt.formspec_escape
 local session=tostring(os.time()).."-"..mt.get_us_time()
 local seq=0
 local function log(event,d)
-    seq=seq+1;d=d or {};d.stage="MACHINES";d.build="LAB-019";d.session=session;d.seq=seq;d.event=event
+    seq=seq+1;d=d or {};d.stage="MACHINES";d.build="LAB-021";d.session=session;d.seq=seq;d.event=event
     mt.log("action","[IDE-LAB] "..mt.write_json(d))
     if lab_diagnostics then lab_diagnostics.record(d) end
 end
@@ -263,7 +266,9 @@ mt.register_on_player_receive_fields(function(player,form,f)
         local b,c=db.designs[f.design],db.designs[f.addon]
         if not b or not c then message="Enter two saved design IDs."
         else
-            local combined,why=model.compose(b.blueprint,c.blueprint,f.parent,f.anchor,f.child_anchor,f.prefix);local k
+            local spec={version=1,base=f.design,mounts={{source=f.addon,parent=f.parent,
+                anchor=f.anchor,child_anchor=f.child_anchor,prefix=f.prefix}}}
+            local combined,why=recipe.compile(spec,function(key) return db.designs[key].blueprint end);local k
             if combined then k,why=add_design(combined,"Composite "..f.design.." + "..f.addon) end
             design=k or design;message=k and ("New composite "..k.."; originals retained.") or why
         end
@@ -371,6 +376,7 @@ local function start_pilot(name,id,goal)
     local player=mt.get_player_by_name(name);local machine=db.machines[id]
     if not machine or vector.distance(player:get_pos(),machine.position)>12 then return nil,"Select an existing nearby machine ID." end
     if goal and (not drive.observe(machine.position,machine.yaw,goal) or vector.distance(machine.position,goal)>8) then return nil,"Target must be within 8 nodes of the machine." end
+    lab.revoke(name,"pilot selected")
     stop_pilot(name,"new selection")
     local p={id=id,mode=goal and "assist" or "keyboard",goal=goal,steps=0,elapsed=0,idle=0,revision=machine.revision}
     local ok,h=pcall(player.hud_add,player,{hud_elem_type="text",position={x=.5,y=.82},alignment={x=0,y=0},text="PILOT "..id.." | hold Aux1 to enable | /pilot off",number=0xB7F5D8,scale={x=100,y=100}})
@@ -469,6 +475,19 @@ end)
 
 
 -- Guided workbench uses the same validation, durable records and checked motion.
+local function same(a,c)
+    if type(a)~=type(c) then return false end
+    if type(a)~="table" then return a==c end
+    for x,v in pairs(a) do if not same(v,c[x]) then return false end end
+    for x in pairs(c) do if a[x]==nil then return false end end
+    return true
+end
+local function reuse_design(b,title)
+    for k,d in pairs(db.designs) do
+        if d.title==title and same(d.blueprint,b) then return k,"Existing matching design reused." end
+    end
+    return add_design(b,title)
+end
 function lab_machines.guided_create(name,kind,addon)
     if not allowed(name) or not ready then return nil,"unavailable" end
     local b,why=model.preset(kind)
@@ -476,25 +495,12 @@ function lab_machines.guided_create(name,kind,addon)
     local title=kind
     if addon=="crane" then
         if kind~="rover" then return nil,"crane_mount_requires_rover" end
-        b,why=model.compose(b,model.preset("crane"),"core","rear_mount","bottom","crane")
+        b,why=recipe.compile({version=1,base=kind,mounts={{source="crane",parent="core",
+            anchor="rear_mount",child_anchor="bottom",prefix="crane"}}},model.preset)
         if not b then return nil,why end
         title="Mobile crane"
     elseif addon~="none" then return nil,"unknown_addon" end
-    -- Reuse an identical guided design instead of filling the design library.
-    for k,d in pairs(db.designs) do
-        if d.title=="Guided "..title then
-            -- JSON key ordering is not a reliable identity; compare recursively.
-            local function same(a,c)
-                if type(a)~=type(c) then return false end
-                if type(a)~="table" then return a==c end
-                for x,v in pairs(a) do if not same(v,c[x]) then return false end end
-                for x in pairs(c) do if a[x]==nil then return false end end
-                return true
-            end
-            if same(d.blueprint,b) then return k,"Existing matching design reused." end
-        end
-    end
-    return add_design(b,"Guided "..title)
+    return reuse_design(b,"Guided "..title)
 end
 function lab_machines.guided_deploy(name,id)
     if not allowed(name) or not ready then return nil,"unavailable" end
@@ -634,7 +640,7 @@ local fleet_specs={
  {role="beta",title="HQ Scout Beta",preset="skiff",x=4.8,z=5}
 }
 local function hq_log(event,d)
- seq=seq+1;d=d or {};d.stage="HEADQUARTERS";d.build="LAB-019";d.session=session;d.seq=seq;d.event=event
+ seq=seq+1;d=d or {};d.stage="HEADQUARTERS";d.build="LAB-021";d.session=session;d.seq=seq;d.event=event
  mt.log("action","[IDE-LAB] "..mt.write_json(d));if lab_diagnostics then lab_diagnostics.record(d) end
 end
 local function hq_near(name,id)
@@ -689,6 +695,7 @@ local function hq_make(name)
  if not ok then return nil,why end
  local rendered=0
  for _,id in pairs(ids) do if project(id) then rendered=rendered+1 end end
+ lab.revoke(name,"formation changed")
  headquarters[name]={ids=ids,tasks={},active=false,round=0,notice="Fleet saved; "..rendered.."/3 projections created."}
  hq_log("fleet_created",{headquarters=ids.headquarters,alpha=ids.alpha,beta=ids.beta,projected=rendered})
  return true
@@ -706,6 +713,7 @@ local function hq_reconnect(name)
   end
  end
  for _,spec in ipairs(fleet_specs) do if not ids[spec.role] or not hq_near(name,ids[spec.role]) then return nil,"Bring all three saved HQ bodies within 12 nodes." end end
+ lab.revoke(name,"formation changed")
  headquarters[name]={ids=ids,tasks={},active=false,round=0,notice="Saved fleet reconnected. Previous session tasks are not resumed."}
  return true
 end
@@ -740,6 +748,7 @@ local function hq_result(name,h,i,status,reason)
  hq_log("task_result",{id=t.id,body=t.body,controller=t.controller,status=status,reason=reason,steps=t.steps,revision=last.revision,position=last.position,yaw=last.yaw,goal=t.goal,offer=t.offer,bid=t.bid,samples=samples,archived=saved==true,archive_error=why})
 end
 local function hq_stop(name,reason)
+ lab.revoke(name,reason)
  local h=headquarters[name]
  if not h or not h.active then return end
  h.active=false
@@ -767,6 +776,7 @@ local function hq_start(name)
   if not t then return nil,err end
   t.offer=offer.id;t.bid=a.cost;tasks[#tasks+1]=t
  end
+ lab.revoke(name,"survey dispatched")
  h.tasks=tasks;h.active=true;h.round=h.round+1;h.head_revision=base.revision;h.deadline=mt.get_us_time()+45000000;h.cursor=0
  h.notice="Two offers matched by estimated action cost. Local reference controllers only."
  hq_log("dispatch",{headquarters=h.ids.headquarters,tasks=#tasks,controller="local-reference",matching=matching})
@@ -896,15 +906,15 @@ hq_show=function(name,message)
  "button[.5,3;4.5,.8;deploy;Deploy headquarters fleet]button[5.3,3;4,.8;reconnect;Reconnect saved fleet]"..
  "button[.5,4;4.5,.8;dispatch;Allocate survey offers]button[5.3,4;3.2,.8;stop;Stop missions]button[9,4;3,.8;refresh;Refresh]"..
  "textarea[.5,5.1;14,3.5;;Fleet roster and survey reports;"..esc(table.concat(lines,"\n")).."]"..
- "label[.5,8.85;"..esc(h and h.active and "RUNNING | /hqstop cancels" or "IDLE | Local reference controllers").."]"..
- "textarea[.5,9.2;14,1.05;;Status;"..esc(message or (h and h.notice) or "External NSR and Civilization of Minds adapters are not connected.").."]"..
- "button[.5,10.25;3,.65;desktop;Desktop]button[3.8,10.25;3.5,.65;archive;Field archive]button_exit[11.2,10.25;3.3,.65;close;Close]"
+ "label[.5,8.85;"..esc(h and h.active and "RUNNING | /hqstop cancels" or lab.running(name) and "LAB RUNNING | /hqstop cancels" or "IDLE | Open Research lab for resident control").."]"..
+ "textarea[.5,9.2;14,1.05;;Status;"..esc(message or (h and h.notice) or "Deploy or reconnect, then open Research lab to bind a controller.").."]"..
+ "button[.5,10.25;3,.65;desktop;Desktop]button[3.8,10.25;3.5,.65;archive;Field archive]button[7.5,10.25;3.5,.65;research;Research lab]button_exit[11.2,10.25;3.3,.65;close;Close]"
  mt.show_formspec(name,f,fs)
 end
 lab_machines.open_hq=function(name) hq_show(name);return true end
 lab_desktop.register("headquarters","Landship headquarters","Deploy a three-body fleet and dispatch local survey missions.",lab_machines.open_hq)
 mt.register_chatcommand("hq",{description="Open mobile headquarters",func=function(name) if not allowed(name) then return false,"Local singleplayer only." end;return lab_machines.open_hq(name) end})
-mt.register_chatcommand("hqstop",{description="Cancel headquarters missions",func=function(name) hq_stop(name,"operator");return true,"HQ missions stopped." end})
+mt.register_chatcommand("hqstop",{description="Cancel headquarters missions and release resident control",func=function(name) hq_stop(name,"operator");return true,"HQ missions stopped and resident released." end})
 mt.register_on_player_receive_fields(function(player,form,f)
  if form:sub(1,#"lab_hq:")~="lab_hq:" then return false end
  local name=player:get_player_name()
@@ -912,6 +922,7 @@ mt.register_on_player_receive_fields(function(player,form,f)
  hq_forms[name]=nil
  if f.quit then return true end
  if f.desktop then mt.close_formspec(name,form);lab_desktop.open(name);return true end
+ if f.research then mt.close_formspec(name,form);lab.open(name);return true end
  if f.archive then mt.close_formspec(name,form);archive_show(name);return true end
  local ok,why
  if f.deploy then
@@ -941,9 +952,19 @@ mt.register_on_mods_loaded(function()
  checks.saved_archive_valid=field_ready
  local p,n=0,0
  local function report(event,d)
-  seq=seq+1;d.stage="FIELDWORK";d.build="LAB-019";d.session=session;d.seq=seq;d.event=event
+  seq=seq+1;d.stage="FIELDWORK";d.build="LAB-021";d.session=session;d.seq=seq;d.event=event
   mt.log("action","[IDE-LAB] "..mt.write_json(d));if lab_diagnostics then lab_diagnostics.record(d) end
  end
  for k,v in pairs(checks) do n=n+1;if v==true then p=p+1 end;report("auto_check",{id=k,status=v==true and "PASS" or "FAIL"}) end
  report("auto_summary",{passed=p,required=n,status=p==n and "PASS" or "FAIL"})
 end)
+
+lab=dofile(path.."/laboratory.lua")({
+    drive=drive,model=model,recipe=recipe,contract=dofile(path.."/inhabit.lua")(drive),
+    session=session,storage=storage,allowed=allowed,near=hq_near,save=reuse_design,
+    available=function(name)
+        local h=headquarters[name]
+        if not h or h.active or pilots[name] then return nil end
+        return hq_near(name,h.ids.headquarters),h.ids
+    end
+})

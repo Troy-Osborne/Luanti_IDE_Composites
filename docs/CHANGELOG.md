@@ -31,3 +31,7 @@ Optional loopback HQ snapshot mirror, explicit in-game publish action, independe
 
 ## LAB-020 — Durable VPS evidence
 Dedicated restricted receiver, SQLite receipts, bounded retention and Debian/Windows scripts. [Architecture review and deployment](VPS_EVIDENCE.md). Game unchanged from LAB-019; 4/4 host tests passed ([preflight](evidence/LAB-020-preflight.md)); real VPS/Windows acceptance pending.
+
+## LAB-021 · Resident control and assembly
+
+The [landship lab](TEST_LAB_021.md) adds two calibration memories, explicit handover, bounded local or NSR proposals and reusable assembly recipes. The bridge now accepts whole-number Lua counters. [Engine results and outstanding acceptance](evidence/LAB-021.md).

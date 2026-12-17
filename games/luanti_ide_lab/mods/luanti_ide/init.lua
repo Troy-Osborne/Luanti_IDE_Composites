@@ -157,11 +157,11 @@ function luanti_ide.request_capability(name,mode,cap,args,callback)
     },function(res)
         shared_pending=false
         local response
-        if type(res.data)=="string" and #res.data<=65536 then
+        if type(res.data)=="string" and #res.data>0 and #res.data<=65536 then
             local ok,v=pcall(minetest.parse_json,res.data)
             if ok and type(v)=="table" and type(v.ok)=="boolean" then response=v end
         end
-        if response and response.ok then callback("ok",response.result)
+        if res.succeeded and res.code==200 and response and response.ok then callback("ok",response.result)
         elseif response and response.ok==false then callback("rejected")
         else callback(mode=="invoke" and "uncertain" or "unavailable") end
     end)

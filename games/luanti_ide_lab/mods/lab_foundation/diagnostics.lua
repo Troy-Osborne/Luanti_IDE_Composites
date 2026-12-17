@@ -17,7 +17,8 @@ local expected={
  {"COMPOSITES","auto_summary","Composite selection study"},
  {"MIND_ARCHIVE","auto_summary","Persistent cognitive checkpoints"},
  {"HEADQUARTERS","auto_summary","Headquarters survey missions"},
- {"FIELDWORK","auto_summary","Field allocation and report archive"}
+ {"FIELDWORK","auto_summary","Field allocation and report archive"},
+ {"INHABIT","auto_summary","Resident control and assembly"}
 }
 local function key(s,e) return s.."/"..e end
 function M.new()

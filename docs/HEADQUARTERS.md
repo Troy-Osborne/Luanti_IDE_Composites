@@ -44,3 +44,7 @@ The aim is a mobile headquarters for a distributed computational civilisation, n
 
 ## LAB-019 extension
 The [HQ report bridge](HQ_REPORT_BRIDGE.md) adds an opt-in, local snapshot mirror with explicit publish and a distinct read-only client token. This connects the evidence interface at the host contract level; actual external partner clients and remote control remain future work.
+
+## LAB-021 resident control
+
+The [research lab](TEST_LAB_021.md) implements one supervised binding at a time. It uses checked motion and an optional trusted loopback proposal provider. Mission dispatch and pilot take priority. Remote actor authentication and autonomous fleet negotiation remain open. [Engine results](evidence/LAB-021.md).
